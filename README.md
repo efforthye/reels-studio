@@ -1,0 +1,405 @@
+# reels-studio
+
+9:16 세로형 인스타그램 릴스를 **JSON 스크립트 하나로** 만드는 모듈형 영상 생성기입니다.
+[Remotion](https://www.remotion.dev/) + TypeScript 기반이며, 템플릿을 플러그인처럼 추가할 수 있고
+인스타그램 **Trial Reels**(`trial_params`) 게시 페이로드까지 미리 확인할 수 있습니다.
+
+- 🎬 **Template #1 — `in-this-town`**: 블록 3D 마을 + 이장님 캐릭터 ("이 마을 이장님은~")
+- 📰 **Template #2 — `ai-news`**: 뉴스·스펙 분석용 키네틱 카드 (헤드라인 단어 등장, 불릿, 스탯, 진행 바)
+- 🧩 **공용 코어**: 스키마 + 런타임 검증기, 타임라인, 자막 바, 훅 배너, CTA 배너, 세이프존 가이드
+- 🆓 **기본은 전부 무료**: 기본 렌더는 API 키가 필요 없습니다. 유료 AI 성우(Typecast·ElevenLabs)와
+  AI 영상 컷(Kling·Runway·Veo)은 **선택 옵션**으로만 붙습니다 → [옵션 프로바이더](#옵션-프로바이더유료-ai-성우영상-컷)
+- 🌐 **완전한 원본 코드**: MIT 라이선스, 외부 이미지/폰트/영상 에셋 없이 SVG·CSS로만 그립니다.
+
+---
+
+## 템플릿 미리보기
+
+| 템플릿 | 설명 | 샘플 스크립트 |
+| --- | --- | --- |
+| `in-this-town` | 아이소메트릭 블록 마을, 블록 캐릭터(시장·주민·아이), 낮/노을/밤, 비/눈, 말풍선, 떠다니는 소품, 카메라 포커스(wide·hall·bakery·plaza·tower) | `examples/in-this-town-mayor.json` |
+| `ai-news` | 다크 그리드 배경, 키네틱 헤드라인(단어별 등장 + 하이라이트 밑줄), 불릿 카드, 스탯, 장면별 진행 바 | `examples/ai-news-sample.json` |
+
+> `in-this-town`은 `three.js`/`@remotion/three` 대신 **순수 SVG 아이소메트릭 렌더러**를 사용합니다.
+> GPU/WebGL 없이 헤드리스 CI에서도 결정적으로 렌더되고, 의존성이 가볍기 때문입니다.
+> 장면 스키마(`TownScene`)는 렌더러와 분리되어 있어 나중에 three.js 렌더러로 교체해도 JSON은 그대로 씁니다.
+
+---
+
+## 요구사항
+
+- **Node.js 24 이상** (스크립트가 Node의 네이티브 TypeScript 타입 스트리핑으로 `src/core/*.ts`를 직접 import합니다)
+- npm
+- 별도 ffmpeg 설치 불필요 (Remotion 내장)
+- Remotion이 첫 실행 시 Chrome Headless Shell을 자동 다운로드합니다 (Linux에서 `libnss3`/`libnspr4`가 없다면 설치 필요)
+
+## 빠른 시작
+
+```bash
+git clone https://github.com/efforthye/reels-studio.git
+cd reels-studio
+npm install
+
+npm run dev            # Remotion Studio에서 두 템플릿 미리보기/편집
+npm run validate       # examples/ 스크립트 검증
+npm run type-check     # tsc --noEmit
+```
+
+### 샘플 렌더 명령
+
+```bash
+# MP4 렌더 (스크립트의 template 필드로 컴포지션 자동 선택)
+node scripts/render.mjs examples/in-this-town-mayor.json
+node scripts/render.mjs examples/ai-news-sample.json
+
+# 정지 프레임 PNG (빠른 미리보기)
+node scripts/render.mjs examples/ai-news-sample.json --still --frame=200 --out=out/ai-news.png
+
+# 세이프존 가이드 오버레이 포함
+node scripts/render.mjs examples/in-this-town-mayor.json --still --safe-zones
+
+# Remotion CLI 직접 사용도 가능
+npx remotion studio src/index.ts
+npx remotion render src/index.ts ReelsInThisTown out/movie.mp4
+npx remotion compositions src/index.ts
+```
+
+렌더 결과물(`out/`)과 미디어 바이너리(`*.mp4`, `*.png`, `*.mp3` 등)는 `.gitignore`로 제외됩니다.
+
+---
+
+## 프로젝트 구조
+
+```
+reels-studio/
+├─ LICENSE                       MIT
+├─ README.md
+├─ .env.example                  선택 환경변수 목록 (실제 키 없음)
+├─ .github/workflows/ci.yml      type-check + 스크립트 검증 + dry-run
+├─ examples/
+│  ├─ in-this-town-mayor.json    Template #1 샘플 ("이 마을 이장님은~")
+│  └─ ai-news-sample.json        Template #2 샘플 (데모 AI 뉴스)
+├─ scripts/
+│  ├─ lib/script-io.mjs          공용 로더/인자 파서
+│  ├─ validate-script.mjs        JSON 스키마 검증 CLI
+│  ├─ render.mjs                 스크립트 → Remotion 렌더 래퍼
+│  ├─ publish-trial-reel.mjs     Instagram Trial Reels 페이로드/게시 헬퍼
+│  ├─ generate-tts.mjs           옵션 TTS 러너 (edge-tts 무료 / Typecast·ElevenLabs 유료)
+│  └─ generate-clip.mjs          옵션 AI 영상 컷 어댑터 (mock 무료 / Kling·Runway·Veo 유료)
+└─ src/
+   ├─ index.ts                   registerRoot
+   ├─ Root.tsx                   레지스트리 → <Composition> 등록
+   ├─ core/
+   │  ├─ schema.ts               ReelScript 타입 + 경량 런타임 검증기
+   │  ├─ timeline.ts             훅/장면/CTA 프레임 구간 계산
+   │  ├─ captions.ts             단어 단위 자막 분할·활성 자막 헬퍼
+   │  ├─ theme.ts                색상·폰트 스택·세이프존 상수
+   │  └─ components/
+   │     ├─ HookBanner.tsx       오프닝 훅 (하이라이트 + 서브텍스트)
+   │     ├─ CaptionBar.tsx       하단 자막 바 (단어 하이라이트, 자동 한 줄 맞춤)
+   │     ├─ CtaBanner.tsx        엔드카드 CTA (+ 팔로우 버튼)
+   │     ├─ SafeZoneGuide.tsx    인스타 UI 세이프존 디버그 오버레이
+   │     ├─ MediaClip.tsx        장면의 외부 영상/이미지 컷 렌더
+   │     └─ text.tsx             하이라이트 분할 유틸
+   └─ templates/
+      ├─ types.ts                TemplateProps / TemplateDefinition
+      ├─ ids.ts                  템플릿 id → 컴포지션 id (JSX 없음)
+      ├─ registry.ts             ★ 템플릿 플러그인 레지스트리
+      ├─ in-this-town/
+      │  ├─ index.tsx            InThisTown 컴포지션 + 말풍선/위치 배지
+      │  ├─ TownStage.tsx        하늘·날씨·마을·캐릭터·카메라
+      │  ├─ townLayout.ts        기본 마을 배치, 포커스 프리셋, 복셀 박스 생성
+      │  ├─ BlockyAvatar.tsx     블록 캐릭터 (걷기·손 흔들기·점프·응원)
+      │  └─ FloatingProps.tsx    떠다니는 소품 (sparkle·bread·heart·note·coin)
+      └─ ai-news/
+         ├─ index.tsx            AiNews 컴포지션 + 헤더/진행 바
+         ├─ NewsBackdrop.tsx     다크 그리드·글로우·회전 블록 배경
+         └─ NewsSceneView.tsx    키네틱 헤드라인·불릿·스탯
+```
+
+---
+
+## ReelScript JSON
+
+모든 템플릿이 같은 문서를 읽습니다. 전체 타입은 [`src/core/schema.ts`](src/core/schema.ts).
+
+```jsonc
+{
+  "version": 1,
+  "template": "in-this-town",           // registry.ts 에 등록된 템플릿 id
+  "title": "이 마을 이장님은 누구게요?",
+  "slug": "in-this-town-mayor",         // 출력 파일명 힌트
+  "aspect": { "width": 1080, "height": 1920, "fps": 30 },
+  "hook": {                             // 오프닝 훅
+    "text": "이 마을\n이장님은~",
+    "highlight": "이장님",               // 강조 색으로 칠할 부분 문자열
+    "subtext": "누구게요?",
+    "durationInFrames": 75
+  },
+  "scenes": [                           // 장면 배열 (kind: "town" | "news")
+    {
+      "id": "arrive",
+      "kind": "town",
+      "durationInFrames": 105,
+      "caption": "새 이장님이 마을에 도착했어요!",  // 자막 자동 생성에도 사용
+      "location": "햇살 마을",
+      "timeOfDay": "day",               // day | sunset | night
+      "weather": "clear",               // clear | rain | snow
+      "focus": "wide",                  // wide | hall | bakery | plaza | tower
+      "props": ["sparkle"],             // sparkle | bread | heart | note | coin
+      "speech": { "speaker": "이장님", "text": "안녕하세요, 새 이장님입니다!" }
+      // "buildings": [...], "characters": [...] 로 마을/캐스팅 직접 지정 가능
+    }
+  ],
+  "cta": { "text": "팔로우하고\n다음 마을 이야기 보기", "subtext": "매주 새 에피소드", "durationInFrames": 90 },
+  "narration": { "text": "전체 나레이션…", "language": "ko-KR", "cues": [{ "sceneId": "arrive", "text": "…" }] },
+  "captions": [                         // 생략하면 scenes[].caption 으로 자동 생성
+    {
+      "text": "새 이장님이 마을에 도착했어요!",
+      "startMs": 2500, "endMs": 6000,
+      "words": [                        // 생략하면 균등 분할
+        { "text": "새", "startMs": 2500, "endMs": 2900 }
+      ]
+    }
+  ],
+  "audio": { "bgm": { "src": "audio/bgm.mp3", "volumeDb": -16, "loop": true, "duckUnderNarration": true }, "sfx": [] },
+  "tts": {                              // 선택 — 없거나 "none"이면 TTS 안 함
+    "provider": "edge-tts",             // edge-tts | typecast | elevenlabs | none
+    "voiceId": "ko-KR-SunHiNeural",
+    "speed": 1.05,
+    "pitch": 0
+  },
+  "tags": ["roblox", "reels-template"]
+}
+```
+
+`ai-news` 장면은 `kicker`, `headline`, `highlight`, `body`, `bullets[]`, `stat { value, label }`,
+`accent`, `layout (hero | list | stat | quote)` 를 사용합니다.
+
+### 장면에 외부 영상 컷 섞기 (`clip` 슬롯)
+
+어느 장면이든 템플릿 렌더 대신 **AI 생성 영상 컷/이미지**로 바꿀 수 있습니다.
+
+```jsonc
+{
+  "id": "context",
+  "kind": "news",
+  "durationInFrames": 105,
+  "clip": {
+    "type": "video_clip",          // template(기본) | video_clip | image
+    "src": "clips/context.mp4",    // public/ 기준 경로 또는 공개 https URL
+    "provider": "kling",           // kling | runway | veo | local
+    "prompt": "네온 빛나는 미래 도시를 활공하는 카메라",
+    "durationSeconds": 5
+  }
+}
+```
+
+- 축약형 `"mediaUrl": "clips/context.mp4"`, `"videoProvider": "kling"` 도 동일하게 동작합니다.
+- 컷이 있어도 훅·자막·CTA·진행 바는 그대로 위에 올라갑니다 (템플릿 오버레이는 유지).
+- `src`가 없거나 `type: "template"`이면 템플릿 장면으로 폴백합니다.
+
+### 자막 자동 생성
+
+- `captions`를 직접 쓰면 그 타이밍을 사용하고, `words`를 생략하면 글자 수 가중치로 단어 타이밍을 자동 분할합니다.
+- `captions`를 생략하면 각 장면의 `caption` 필드에서 타임라인 기준으로 자막을 자동 생성합니다.
+- 자막 바는 글자 수를 추정해 한 줄에 맞도록 폰트 크기를 자동 조절합니다.
+
+---
+
+## 새 템플릿 추가하기
+
+1. `src/templates/<id>/index.tsx` 에 컴포넌트와 `calculateMetadata`(`buildTimeline` 사용)를 export 합니다.
+   ```ts
+   export const calculateMyTemplateMetadata: CalculateMetadataFunction<TemplateProps> = ({ props }) => {
+     const timeline = buildTimeline(props.script);
+     return {
+       durationInFrames: timeline.totalFrames,
+       fps: timeline.fps,
+       width: timeline.width,
+       height: timeline.height,
+       props,
+     };
+   };
+   ```
+2. `src/templates/ids.ts` 의 `COMPOSITION_IDS` 에 컴포지션 id를 추가합니다.
+3. `examples/` 에 샘플 JSON을 추가합니다.
+4. `src/templates/registry.ts` 의 `TEMPLATES` 배열에 항목 하나만 추가하면 끝입니다.
+
+```ts
+{
+  id: "my-template",
+  compositionId: COMPOSITION_IDS["my-template"],
+  displayName: "My Template",
+  description: "…",
+  examplePath: "examples/my-template-sample.json",
+  component: MyTemplate,
+  calculateMetadata: calculateMyTemplateMetadata,
+  defaultScript: myExample as unknown as ReelScript,
+}
+```
+
+`npm run validate`, `npm run type-check`, `npm run dev` 로 바로 동작을 확인할 수 있습니다.
+
+---
+
+## 스크립트 검증 & CI
+
+```bash
+node scripts/validate-script.mjs                  # examples/ 전체
+node scripts/validate-script.mjs path/to/x.json   # 특정 파일
+```
+
+검증 항목: 버전, 템플릿 슬러그, 9:16 규격(1080×1920@30 경고), 훅 텍스트/하이라이트, 장면 id 중복,
+장면별 필수 필드(kind별), 건물/캐릭터/소품 enum, HEX 색, 자막 시간/단어 순서, 나레이션 cues의 장면 참조,
+`tts`, `clip`, `audio` 등. 경고(warning)는 실패로 처리하지 않습니다.
+
+`.github/workflows/ci.yml` 은 push/PR 마다 다음을 실행합니다.
+
+1. `npm ci`
+2. `npm run type-check`
+3. `node scripts/validate-script.mjs examples`
+4. `publish-trial-reel.mjs --dry-run`
+5. `generate-tts.mjs --dry-run` (edge-tts / typecast / elevenlabs)
+6. `generate-clip.mjs --dry-run` (kling / runway / veo / mock)
+
+---
+
+## 옵션 프로바이더 (유료 AI 성우·영상 컷)
+
+> **기본 렌더는 100% 무료입니다.** 아래 유료 프로바이더는 전부 **선택**이며, 스크립트의 `tts`를
+> `"none"`/생략하거나 `clip`을 쓰지 않으면 아무 비용도 발생하지 않습니다.
+> 모든 스크립트는 **기본이 dry-run** 이고, 키는 **환경변수로만** 받습니다 (하드코딩 금지, `.env` 커밋 금지).
+
+### 1) TTS — `scripts/generate-tts.mjs`
+
+| provider | 비용 | 필요 env | 비고 |
+| --- | --- | --- | --- |
+| `edge-tts` *(기본)* | **무료** | 없음 | Microsoft Edge TTS CLI. `pip install edge-tts` 후 `--execute`로 생성 |
+| `typecast` | 유료 (문자 수/크레딧) | `TYPECAST_API_KEY` | `api.typecast.ai/v1/text-to-speech`, 모델 `ssfm-v31` |
+| `elevenlabs` | 유료 (구독 크레딧) | `ELEVENLABS_API_KEY` | `api.elevenlabs.io/v1/text-to-speech/{voice_id}` |
+| `none` | 무료 | 없음 | TTS 건너뜀 |
+
+```bash
+# 요청 형태만 미리보기 (비용 0, 키 불필요)
+node scripts/generate-tts.mjs --dry-run examples/in-this-town-mayor.json
+node scripts/generate-tts.mjs --dry-run examples/in-this-town-mayor.json --provider=typecast
+node scripts/generate-tts.mjs --dry-run examples/ai-news-sample.json --provider=elevenlabs --voice=<voice_id>
+
+# 실제 생성 (무료 CLI): edge-tts 설치 후
+node scripts/generate-tts.mjs --execute examples/in-this-town-mayor.json
+
+# 실제 생성 (유료): 키를 환경변수로 직접 전달할 때만 호출됩니다
+TYPECAST_API_KEY=... node scripts/generate-tts.mjs --execute examples/in-this-town-mayor.json --provider=typecast
+ELEVENLABS_API_KEY=... node scripts/generate-tts.mjs --execute examples/ai-news-sample.json --provider=elevenlabs --voice=<voice_id>
+```
+
+- 우선순위: CLI `--provider` > 스크립트 `tts.provider` > `edge-tts`
+- 보이스/속도/피치: CLI `--voice/--speed/--pitch` > `script.tts.voiceId/speed/pitch`
+- 출력 기본 경로: `public/audio/<slug>-narration.mp3`
+- 다른 provider의 보이스 ID가 남아 있으면 dry-run에서 경고를 띄웁니다.
+- 사내 방침에 따라 키 없는 `--execute`는 즉시 중단하고 안내만 출력합니다.
+
+### 2) AI 영상 컷 — `scripts/generate-clip.mjs`
+
+| provider | 비용 | 필요 env | 비고 |
+| --- | --- | --- | --- |
+| `mock` *(기본)* | **무료** | 없음 | `public/clips/<scene>.svg` 플레이스홀더 생성 → 섞기 테스트용 |
+| `kling` | 유료 (크레딧) | `KLING_API_KEY` | `POST api.klingai.com/v1/videos/text2video` 형태 |
+| `runway` | 유료 (크레딧) | `RUNWAY_API_KEY` | `POST api.dev.runwayml.com/v1/text_to_video` 형태 |
+| `veo` | 유료 (요금) | `GEMINI_API_KEY` | Gemini API `:predictLongRunning` 형태 (`VEO_MODEL`로 모델 지정) |
+
+```bash
+# 프롬프트/길이/비율 페이로드 미리보기 (비용 0)
+node scripts/generate-clip.mjs --dry-run examples/in-this-town-mayor.json --scene=arrive --provider=kling
+node scripts/generate-clip.mjs --dry-run examples/ai-news-sample.json --scene=context --provider=runway --prompt="네온 도시를 활공하는 카메라" --duration=8
+node scripts/generate-clip.mjs --dry-run examples/ai-news-sample.json --scene=context --provider=veo
+
+# 무료 mock 플레이스홀더 생성 (공개 에셋 포함)
+node scripts/generate-clip.mjs --execute examples/ai-news-sample.json --scene=intro --provider=mock
+```
+
+- **유료 provider는 `--execute`를 줘도 자동 호출하지 않습니다.** 엔드포인트·인증·모델명이 자주 바뀌고
+  실수로 과금되는 것을 막기 위해, 이 스타터는 `--dry-run` 페이로드와 장면 `clip` 스니펫만 만들어 줍니다.
+  출력된 요청을 프로바이더 공식 SDK/콘솔에서 실행한 뒤, 결과 MP4를 `public/clips/<scene>.mp4`에 두고
+  `clip.src`를 연결하세요.
+- 대략적인 비용 감각: AI 영상 컷은 보통 짧은 클립(5초 안팎)도 1회 생성에 수천 원~수만 원대가 나올 수 있어,
+  템플릿 장면 대부분을 그대로 두고 **후킹 컷 1~2개만** 유료로 섞는 방식을 권장합니다. TTS는 문자 수 기준이라
+  20초 릴스 1편당 수백 원 이하로 시작하는 경우가 많습니다(프로바이더 요금표에 따라 다름).
+
+### 3) 스크립트에서 토글하기
+
+```jsonc
+// 무료 기본 (TTS 없음)
+// "tts": { "provider": "none" }
+
+// 유료 성우 (선택)
+"tts": { "provider": "typecast", "voiceId": "tc_...", "speed": 1.0, "pitch": 0 }
+
+// 특정 장면만 AI 영상 컷으로 교체 (선택)
+"scenes": [
+  { "id": "hook-cut", "kind": "news", "durationInFrames": 105,
+    "clip": { "type": "video_clip", "src": "clips/hook-cut.mp4", "provider": "kling", "prompt": "..." } }
+]
+```
+
+---
+
+## Instagram Trial Reels 게시
+
+Meta Graph API(Instagram Login 호스트 `graph.instagram.com`)의 `trial_params`로 트라이얼 릴스를 게시하는 흐름을
+그대로 담았습니다.
+
+```bash
+# 기본: dry-run (네트워크 요청 없음, env 불필요)
+node scripts/publish-trial-reel.mjs --dry-run examples/in-this-town-mayor.json
+node scripts/publish-trial-reel.mjs --dry-run examples/ai-news-sample.json --graduation=SS_PERFORMANCE
+
+# 실제 게시 (명시적으로 --execute + 공개 HTTPS URL + env 필요)
+IG_USER_ID=... IG_ACCESS_TOKEN=... node scripts/publish-trial-reel.mjs --execute \
+  examples/in-this-town-mayor.json --video-url=https://cdn.example.com/reels/in-this-town-mayor.mp4
+```
+
+호출 순서:
+
+1. `POST /<IG_ID>/media` — `{ media_type: "REELS", video_url, caption, trial_params: { graduation_strategy } }`
+2. `GET /<CONTAINER_ID>?fields=status_code` — `FINISHED` 될 때까지 폴링
+3. `POST /<IG_ID>/media_publish` — `{ creation_id }`
+4. `GET /<MEDIA_ID>?fields=permalink`
+
+- `graduation_strategy`: `MANUAL`(앱에서 직접 승격) | `SS_PERFORMANCE`(성과가 좋으면 자동 승격)
+- `video_url`은 Meta가 직접 다운로드하므로 **외부에서 공개 접근 가능한 HTTPS URL**이어야 합니다.
+- Instagram 프로페셔널 계정 + `instagram_business_basic`, `instagram_business_content_publish` 권한이 필요합니다.
+- 기본 API 버전은 `v27.0` (`--api-version` 또는 `IG_API_VERSION`으로 변경).
+
+---
+
+## 오디오
+
+`audio.bgm` / `audio.sfx` 필드는 스키마와 검증기, 렌더 파이프라인 메타데이터용으로 예약되어 있습니다.
+현재 샘플 렌더는 무음으로 출력되며, 오디오 자동 믹싱(`<Audio>` 연결, BGM 더킹, SFX 큐)은 아래 로드맵 1순위입니다.
+
+---
+
+## 로드맵
+
+- [ ] **오디오 자동 믹싱**: `audio.bgm`/`sfx`를 Remotion `<Audio>`로 연결, 나레이션 구간 더킹
+- [ ] **TTS + 자동 자막 파이프라인**: `generate-tts.mjs` 결과를 `narration`과 길이 맞춰 장면 길이 자동 조정, VTT → `captions` 변환
+- [ ] **AI 뉴스 파이프라인**: RSS/릴리스 노트 → `ai-news` 스크립트 자동 초안
+- [ ] **Trial Reels 자동화**: 렌더 → 공개 호스팅 업로드 → `publish-trial-reel.mjs --execute` 원클릭
+- [ ] **추가 템플릿**: 실험/리뷰 포맷, GPT-6.3 Astra 같은 신기능 분석 전용 레이아웃
+- [ ] **선택적 three.js 렌더러**: `TownScene` 스키마 그대로 `@remotion/three` 백엔드 추가
+- [ ] **유료 영상 컷 실연결**: Kling/Runway/Veo SDK 래퍼 + 폴링 + `public/clips/` 자동 저장
+
+---
+
+## 안전·개인정보
+
+- 이 저장소는 **공개 레포**입니다. 실제 이름·이메일·전화번호·계정 토큰·API 키는 포함하지 않습니다.
+- 모든 비밀값은 환경변수(`.env.example` 참고)로만 전달하며, `.env*` 파일과 렌더 결과물은 `.gitignore` 처리됩니다.
+- 스크립트의 dry-run은 **네트워크 호출을 하지 않습니다.** 과금·외부 게시는 `--execute`를 명시해야만 일어납니다.
+- 예시 스크립트의 인물·수치·모델명(예: "Astra 6.3")은 템플릿 데모용 **가상 샘플**입니다.
+
+## 라이선스
+
+[MIT](LICENSE) © 2026 reels-studio contributors

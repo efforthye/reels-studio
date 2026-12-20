@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "template": "ai-news",
+  "title": "새 AI 모델, 3줄 정리 (데모 샘플)",
+  "slug": "ai-news-sample",
+  "aspect": { "width": 1080, "height": 1920, "fps": 30 },
+  "hook": {
+    "text": "새 AI 모델,\n뭐가 달라졌어?",
+    "highlight": "뭐가",
+    "subtext": "가상의 'Astra 6.3' 데모로 보는 3줄 정리",
+    "durationInFrames": 60
+  },
+  "scenes": [
+    {
+      "id": "intro",
+      "kind": "news",
+      "durationInFrames": 90,
+      "caption": "새 AI 기능, 3줄로 정리합니다",
+      "kicker": "AI NEWS · DEMO",
+      "headline": "새 AI 모델,\n3줄로 정리합니다",
+      "highlight": "3줄",
+      "body": "가상의 'Astra 6.3'을 예시로 만든 데모 스크립트예요. 실제 수치나 발표 내용과 다릅니다.",
+      "layout": "hero",
+      "clip": { "type": "template" }
+    },
+    {
+      "id": "context",
+      "kind": "news",
+      "durationInFrames": 105,
+      "caption": "한 번에 더 많이 읽는다",
+      "kicker": "POINT 01",
+      "headline": "한 번에\n더 많이 읽는다",
+      "highlight": "더 많이",
+      "stat": { "value": "2×", "label": "더 긴 입력 (데모 수치)" },
+      "bullets": [
+        "컨텍스트 창이 두 배로 넓어졌어요 (샘플)",
+        "긴 보고서·코드베이스 요약에 유리해요"
+      ],
+      "accent": "#5EE7FF",
+      "layout": "stat"
+    },
+    {
+      "id": "tools",
+      "kind": "news",
+      "durationInFrames": 105,
+      "caption": "스스로 도구를 골라 쓴다",
+      "kicker": "POINT 02",
+      "headline": "스스로 도구를\n골라 쓴다",
+      "highlight": "도구",
+      "bullets": ["검색·계산·코드 실행을 알아서 연결", "단계마다 결과를 검증해요"],
+      "accent": "#B6FF5C",
+      "layout": "list"
+    },
+    {
+      "id": "multimodal",
+      "kind": "news",
+      "durationInFrames": 105,
+      "caption": "보고, 듣고, 바로 말한다",
+      "kicker": "POINT 03",
+      "headline": "보고, 듣고,\n바로 말한다",
+      "highlight": "바로 말한다",
+      "bullets": ["이미지와 음성 입력을 동시에 처리", "실시간 스트리밍으로 바로 답해요"],
+      "accent": "#FF8A6B",
+      "layout": "list"
+    },
+    {
+      "id": "summary",
+      "kind": "news",
+      "durationInFrames": 90,
+      "caption": "더 길게, 더 정확하게, 더 자연스럽게",
+      "kicker": "한 줄 요약",
+      "headline": "더 길게,\n더 정확하게,\n더 자연스럽게",
+      "highlight": "더 자연스럽게",
+      "body": "다음 편에서도 새 AI 기능을 3분으로 뜯어드릴게요.",
+      "accent": "#B48CFF",
+      "layout": "quote"
+    }
+  ],
+  "cta": {
+    "text": "팔로우하고\nAI 신기능 3분 정리 받기",
+    "subtext": "새 모델이 나올 때마다 바로 올려요",
+    "durationInFrames": 75
+  },
+  "narration": {
+    "text": "새 AI 모델, 뭐가 달라졌어? 한 번에 더 많이 읽고, 스스로 도구를 골라 쓰고, 보고 듣고 바로 말해요. 다음 편에서 또 만나요!",
+    "language": "ko-KR"
+  },
+  "tts": {
+    "provider": "edge-tts",
+    "voiceId": "ko-KR-InJoonNeural",
+    "speed": 1.08,
+    "pitch": 0
+  },
+  "tags": ["ai-news", "tech", "reels-template", "demo"]
+}

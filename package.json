@@ -1,0 +1,35 @@
+{
+  "name": "reels-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Modular 9:16 vertical Instagram Reels generator built with Remotion + TypeScript. Template-driven, script-validated, Trial-Reels-ready.",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.ts",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "compositions": "remotion compositions src/index.ts",
+    "render": "node scripts/render.mjs",
+    "still": "node scripts/render.mjs --still",
+    "type-check": "tsc --noEmit",
+    "validate": "node scripts/validate-script.mjs examples",
+    "tts": "node scripts/generate-tts.mjs",
+    "clip": "node scripts/generate-clip.mjs",
+    "trial:dry-run": "node scripts/publish-trial-reel.mjs --dry-run examples/in-this-town-mayor.json"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

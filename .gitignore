@@ -1,0 +1,38 @@
+# dependencies
+node_modules/
+
+# build / render outputs
+out/
+dist/
+build/
+.remotion/
+
+# local env & secrets — never commit
+.env
+.env.*
+!.env.example
+
+# rendered media binaries (keep the repo light)
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.png
+*.jpg
+*.jpeg
+*.webp
+!public/**/*.png
+!public/**/*.svg
+# generated provider outputs (create locally, do not commit)
+public/audio/
+public/clips/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

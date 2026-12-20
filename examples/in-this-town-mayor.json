@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "template": "in-this-town",
+  "title": "이 마을 이장님은 누구게요?",
+  "slug": "in-this-town-mayor",
+  "aspect": { "width": 1080, "height": 1920, "fps": 30 },
+  "hook": {
+    "text": "이 마을\n이장님은~",
+    "highlight": "이장님",
+    "subtext": "누구게요?",
+    "durationInFrames": 75
+  },
+  "scenes": [
+    {
+      "id": "arrive",
+      "kind": "town",
+      "durationInFrames": 105,
+      "caption": "새 이장님이 마을에 도착했어요!",
+      "location": "햇살 마을",
+      "timeOfDay": "day",
+      "weather": "clear",
+      "focus": "wide",
+      "props": ["sparkle"],
+      "speech": { "speaker": "이장님", "text": "안녕하세요, 새 이장님입니다!" }
+    },
+    {
+      "id": "bakery",
+      "kind": "town",
+      "durationInFrames": 105,
+      "caption": "이장님이 제일 좋아하는 건 바로…",
+      "location": "햇살 마을",
+      "timeOfDay": "day",
+      "focus": "bakery",
+      "props": ["bread", "sparkle"],
+      "speech": { "speaker": "이장님", "text": "빵 냄새가 최고예요!" }
+    },
+    {
+      "id": "speech",
+      "kind": "town",
+      "durationInFrames": 105,
+      "caption": "매일 마을 회관 앞에서 연설해요",
+      "location": "햇살 마을",
+      "timeOfDay": "sunset",
+      "focus": "hall",
+      "props": ["note"],
+      "speech": { "speaker": "이장님", "text": "여러분, 오늘도 화이팅!" }
+    },
+    {
+      "id": "reveal",
+      "kind": "town",
+      "durationInFrames": 120,
+      "caption": "이 마을 이장님은… 바로 저예요!",
+      "location": "햇살 마을",
+      "timeOfDay": "sunset",
+      "focus": "plaza",
+      "props": ["heart", "sparkle"],
+      "characters": [
+        { "role": "mayor", "x": 7.2, "y": 7.6, "action": "jump", "hat": "crown", "shirt": "#3d7bfd" },
+        { "role": "villager", "x": 5.9, "y": 7.9, "action": "cheer", "shirt": "#ff6b9a" },
+        { "role": "villager", "x": 8.5, "y": 7.0, "action": "cheer", "shirt": "#ff9f43" },
+        { "role": "kid", "x": 6.6, "y": 8.5, "action": "cheer", "shirt": "#51cf66" }
+      ]
+    }
+  ],
+  "cta": {
+    "text": "팔로우하고\n다음 마을 이야기 보기",
+    "subtext": "매주 새 에피소드가 올라와요",
+    "durationInFrames": 90
+  },
+  "narration": {
+    "text": "이 마을 이장님은~ 누구게요? 새 이장님이 마을에 도착했어요! 이장님이 제일 좋아하는 건 바로… 빵! 매일 마을 회관 앞에서 연설해요. 이 마을 이장님은… 바로 저예요!",
+    "language": "ko-KR",
+    "cues": [
+      { "sceneId": "arrive", "text": "새 이장님이 마을에 도착했어요!" },
+      { "sceneId": "bakery", "text": "이장님이 제일 좋아하는 건 바로 빵이에요!" },
+      { "sceneId": "speech", "text": "매일 마을 회관 앞에서 연설해요." },
+      { "sceneId": "reveal", "text": "이 마을 이장님은 바로 저예요!" }
+    ]
+  },
+  "captions": [
+    {
+      "text": "새 이장님이 마을에 도착했어요!",
+      "startMs": 2500,
+      "endMs": 6000,
+      "words": [
+        { "text": "새", "startMs": 2500, "endMs": 2900 },
+        { "text": "이장님이", "startMs": 2900, "endMs": 3800 },
+        { "text": "마을에", "startMs": 3800, "endMs": 4600 },
+        { "text": "도착했어요!", "startMs": 4600, "endMs": 6000 }
+      ]
+    },
+    { "text": "이장님이 제일 좋아하는 건 바로…", "startMs": 6000, "endMs": 9500 },
+    { "text": "매일 마을 회관 앞에서 연설해요", "startMs": 9500, "endMs": 13000 },
+    { "text": "이 마을 이장님은… 바로 저예요!", "startMs": 13000, "endMs": 17000 }
+  ],
+  "audio": {
+    "bgm": {
+      "src": "audio/bgm-town-loop.mp3",
+      "volumeDb": -16,
+      "loop": true,
+      "duckUnderNarration": true
+    },
+    "sfx": [
+      { "name": "pop", "atFrame": 0, "volumeDb": -8 },
+      { "name": "sparkle", "atFrame": 75, "volumeDb": -10 },
+      { "name": "boing", "atFrame": 465, "volumeDb": -8 }
+    ]
+  },
+  "tts": {
+    "provider": "edge-tts",
+    "voiceId": "ko-KR-SunHiNeural",
+    "speed": 1.05,
+    "pitch": 0
+  },
+  "tags": ["roblox", "blocky", "in-this-town", "reels-template"]
+}
