@@ -7,8 +7,11 @@
 - 🎬 **Template #1 — `in-this-town`**: 블록 3D 마을 + 이장님 캐릭터 ("이 마을 이장님은~") — 고양이 이장님(`"hat": "cat"`) 포함
 - 📰 **Template #2 — `ai-news`**: 뉴스·스펙 분석용 키네틱 카드 (헤드라인 단어 등장, 불릿, 스탯, 진행 바)
 - 🎛️ **Template #3 — `pov-studio`**: 블록 책상룸(아바타·모니터·네온 블록) + 다크 NLE 멀티트랙 에디터 배경 + 중앙 POV 오버레이·댓글 유도 CTA 필
-- 🖥️ **실시간 Studio Web UI (`npm run studio`)**: `@remotion/player` 라이브 미리보기 + 멀티트랙 타임라인 + JSON 라이브 편집기 + 장면 인스펙터
+- 🖥️ **실시간 Studio Web UI (`npm run studio`)**: 100% 한국어 3단계 화면 — **`1. 아이디어 입력 → 2. 생성해서 보기 → 3. 영상 저장 / 로블록스 내보내기`** + 멀티트랙 타임라인 + 접어 두는 `고급 설정 (대본 코드)` + 장면 인스펙터
 - ✨ **AI 한 줄 생성기 (v3)**: Studio 상단에 한 줄 아이디어(`이 마을 이장님이 헬창임`)만 입력하면 템플릿 공식에 맞는 5장면 `ReelScript` JSON을 생성해 라이브 플레이어·5트랙 타임라인에 바로 로드 (API 키 있으면 실제 LLM, 없으면 0ms 로컬 초안 + Claude Code 프롬프트 복사)
+- 🧊 **화사한 3D 디오라마 렌더러 (v4, `"renderer": "three3d"`)**: `three.js`로 그리는 파스텔 3D 마을 — 빨강·흰색 줄무늬 마켓 부스, 광택 플라스틱 블록, 귀여운 블록 캐릭터(모자·고양이 귀·표정·손 흔들기), 부드러운 그림자, 원근 카메라 팬·돌리, 굵은 검정 테두리 흰색 한글 자막. WebGL이 없으면 자동으로 2D(SVG)로 대체
+- 🤖 **로블록스 스튜디오 내보내기 (v4, `"renderer": "roblox-studio"`)**: 어떤 `ReelScript`든 바로 실행되는 **Luau 스크립트**(`out/<slug>.roblox.luau`) + **Claude Code + Roblox Studio MCP 프롬프트**로 변환. Studio UI에서 원클릭 다운로드·복사
+- 🎙️ **Fish Audio TTS (v4)**: 바이럴 "로블록스 톤" 레시피(`Fish Audio – In this town Roblox`) 어댑터 — `--dry-run` 기본, `--execute` + 키가 있을 때만 과금 (`s3-pro-free` $0 테스트 / `s3-pro` 300자 한국어 릴스 약 $0.013)
 - 🧩 **공용 코어**: 스키마 + 런타임 검증기, 타임라인, 자막 바, 훅 배너, CTA 배너, 세이프존 가이드
 - 🆓 **기본은 전부 무료**: 기본 렌더는 API 키가 필요 없습니다. 유료 AI 성우(Typecast·ElevenLabs)와
   AI 영상 컷(Kling·Runway·Veo)은 **선택 옵션**으로만 붙습니다 → [옵션 프로바이더](#옵션-프로바이더유료-ai-성우영상-컷)
@@ -23,9 +26,9 @@ npm install
 npm run studio   # → http://127.0.0.1:5173
 ```
 
-1. Studio 왼쪽 맨 위 **`✨ AI로 릴스 생성`** 박스에 아이디어를 한 줄 입력합니다.
+1. Studio 왼쪽 맨 위 **`1. 아이디어 입력`** 박스에 아이디어를 한 줄 입력합니다.
    예: `이 마을 이장님이 헬창임`, `GPT-6.3 Astra 가려진 글씨 맞히기 팩트체크`, `POV: AI로 매일 릴스 공장 돌리기`
-2. 템플릿 필(`이장님 밈` / `AI 뉴스` / `POV 스튜디오`)을 고르고 **`생성해서 미리보기`** 클릭 →
+2. 템플릿 필(`이장님 밈` / `AI 뉴스` / `POV 스튜디오`)을 고르고 **`2. 생성해서 보기`** 클릭 →
    검증을 통과한 JSON이 편집기·라이브 `@remotion/player`·5트랙 타임라인에 바로 로드되고 0프레임부터 재생됩니다.
 3. 생성 방식은 자동입니다:
    - **API 키 있음** (`.env` 또는 환경변수에 `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` 중 하나) → 실제 LLM이 주제에 맞는 대본을 생성 (`OpenAI 연결됨` / `Claude API 연결됨` / `Gemini 연결됨` 배지).
@@ -56,9 +59,12 @@ node scripts/generate-script.mjs --topic "이 마을 이장님이 헬창임" --p
 
 > **`in-this-town` 밈 공식**: ① 이장님 임명(우리 집 고양이/팀장님) → ② 사소한 버릇이 마을 규칙이 됨(새벽 5시 강제 기상, 비닐봉지 소리 = 부엌 집합) → ③ 반전(이장님만 다시 잠 / 이장님만 칼퇴). 모든 예시는 100% 오리지널 대본입니다.
 >
-> `in-this-town`은 `three.js`/`@remotion/three` 대신 **순수 SVG 아이소메트릭 렌더러**를 사용합니다.
-> GPU/WebGL 없이 헤드리스 CI에서도 결정적으로 렌더되고, 의존성이 가볍기 때문입니다.
-> 장면 스키마(`TownScene`)는 렌더러와 분리되어 있어 나중에 three.js 렌더러로 교체해도 JSON은 그대로 씁니다.
+> `in-this-town`은 스크립트의 **`"renderer"`** 값으로 그리는 방식을 고릅니다 (장면 스키마 `TownScene`은 그대로).
+> - `"three3d"` *(v4, 새 예시 기본값)* — `three.js` 실사 3D 파스텔 디오라마. 빨강·흰색 줄무늬 부스, 광택 블록, 블록 캐릭터, 그림자, 카메라 팬·돌리, 굵은 검정 테두리 자막.
+> - `"svg"` *(기본·하위 호환)* — GPU/WebGL 없이 가벼운 2.5D 아이소메트릭 SVG.
+> - `"roblox-studio"` — 3D 미리보기 + **로블록스 스튜디오 Luau 내보내기** 모드.
+>
+> v4 3D 렌더러는 `@remotion/three` 대신 `three`의 `WebGLRenderer`를 `useCurrentFrame()`에 맞춰 직접 그려 React 19 / Remotion 4와 충돌 없이 동작하고, WebGL 컨텍스트가 없으면 2D(SVG)로 자동 대체합니다.
 >
 > `pov-studio`도 같은 원칙으로, 책상룸과 NLE 타임라인을 전부 SVG·CSS로 그립니다(외부 에셋 없음).
 
@@ -190,18 +196,36 @@ npm run build:studio  # 프로덕션 빌드 → studio-dist/
 npm run preview:studio # 빌드 결과 미리보기 → http://127.0.0.1:4173
 ```
 
-- **왼쪽 패널**: 맨 위 **`✨ AI로 릴스 생성`** 박스(한 줄 주제 → `생성해서 미리보기`, 템플릿 필, API 연결 상태 배지, `클로드 프롬프트 복사`) + 템플릿 3종·예시 4종 스위처 + 라이브 JSON 편집기(스키마 검증 오류/경고 즉시 표시, 포맷·되돌리기).
+- **화면 흐름 (v4)**: 상단에 **`1. 아이디어 입력 → 2. 생성해서 보기 → 3. 영상 저장 / 로블록스 내보내기`** 3단계 표시.
+- **왼쪽 패널 (1단계)**: 맨 위 **`1. 아이디어 입력`** 박스(한 줄 주제 → `2. 생성해서 보기`, 템플릿 필, API 연결 상태 배지, `클로드 프롬프트 복사`) + 템플릿 3종·예시 4종 스위처 + **접어 두는 `고급 설정 (대본 코드)`**(JSON 직접 편집 — 평소엔 닫혀 있어 처음 쓰는 사람도 겁먹지 않음, 스키마 검증 오류/경고 즉시 표시, 정리·되돌리기).
 - **AI 생성 API (v3, Vite dev/preview 미들웨어)**:
   - `GET /api/providers` — 어떤 키가 설정됐는지 **불리언만** 반환 (`OPENAI_API_KEY`/`ANTHROPIC_API_KEY`/`GEMINI_API_KEY` 값은 절대 노출되지 않음)
   - `POST /api/generate-script` — `{ topic, template }` → `validateReelScript`를 통과한 `ReelScript` JSON (실패 시 자동 1회 복구 재시도, 키가 없으면 `mode: "local-draft"`)
-- **중앙**: `@remotion/player` 가 선택한 9:16 컴포지션을 실시간 렌더. 재생/일시정지, 프레임 스크러버, FPS, 현재 시간·프레임 표시, 루프 토글.
-- **하단 타임라인**: 플레이어 프레임과 실시간 동기화되는 5트랙
-  `VIDEO / SCENES`(보라·시안) · `AVATAR / FX`(에메랄드) · `CAPTIONS`(앰버) ·
-  `TTS VOICE`(핑크 + 웨이브폼 + `edge-tts 무료` / `Typecast` / `ElevenLabs` 배지) · `BGM`(블루 웨이브폼).
+- **중앙 (2단계)**: `@remotion/player` 가 선택한 9:16 컴포지션을 실시간 렌더. 카드 제목은 전부 한국어(`영상 정보`, `지금 이 장면`). 재생/일시정지, 프레임 스크러버, 현재 시간·프레임, `반복 재생`.
+- **하단 타임라인**: 플레이어 프레임과 실시간 동기화되는 5트랙 — `장면` · `캐릭터·효과` · `자막` · `목소리`(웨이브폼 + `edge-tts 무료` / `Fish Audio (로블록스 톤)` / `Typecast` / `ElevenLabs` 배지) · `배경음악`.
   글로우 플레이헤드가 프레임과 함께 움직이고, 클립 클릭 또는 타임라인 클릭·드래그로 원하는 프레임으로 바로 이동합니다.
-- **오른쪽 패널**: 현재 장면 인스펙터(훅 텍스트·하이라이트, 장면 캡션·나레이션, 뉴스/POV 하이라이트, `kling`/`runway`/`veo` AI 컷 슬롯, TTS 프로바이더 선택)와
-  현재 스크립트의 slug/topic에 맞춰 동적으로 바뀌는 원클릭 복사 명령어(`render.mjs`, `generate-script.mjs`, `generate-tts.mjs --execute`, `publish-trial-reel.mjs --dry-run`).
+- **오른쪽 패널 (3단계)**: 맨 위 **렌더러 선택 스위치** — **`화사한 3D (무료)`** / **`로블록스 스튜디오 내보내기`**.
+  로블록스를 고르면 **`⬇ 로블록스 스크립트 다운로드 (.luau)`**, **`📋 스크립트 복사`**, **`🤖 Claude Code + Roblox Studio MCP 프롬프트 복사`** 버튼이 나타납니다(브라우저에서 즉시 생성, 오프라인 OK).
+  그 아래 **`장면 편집` 인스펙터**(훅 문구·강조 단어·부제, 장면 자막·나레이션, 뉴스/POV 문구, 말풍선, AI 컷 슬롯, 목소리 종류 — `Fish Audio (로블록스 톤)` 포함)와
+  원클릭 복사 명령어(`render.mjs`, `export-roblox-studio.mjs`, `generate-tts.mjs --provider fish-audio --dry-run`, `generate-tts.mjs --execute`, `generate-script.mjs`)가 있습니다.
+- **로블록스 내보내기 API (v4)**: `POST /api/export-roblox` — `{ script }` → `{ ok, fileName, luau, prompt, stats }` (스키마 검증 후 Luau + MCP 프롬프트 반환).
 - **URL 파라미터**: `?example=pov-studio-sample&frame=120` 처럼 예시 id와 시작 프레임을 지정해 열 수 있습니다(스크린샷/데모용).
+
+### 3D 렌더러 & 로블록스 스튜디오 내보내기 (v4)
+
+```bash
+# 3D 디오라마 정지 프레임 (아무 프레임이나)
+node scripts/render.mjs examples/in-this-town-mayor.json --still --frame=150 --out=out/preview-three-town.png
+
+# ReelScript JSON → 로블록스 스튜디오 Luau + Claude Code MCP 프롬프트
+node scripts/export-roblox-studio.mjs examples/in-this-town-mayor.json \
+  --out out/test-mayor.roblox.luau --prompt-out out/test-mayor.prompt.md
+```
+
+- **Luau 스크립트가 만드는 것**: 다이오라마 지형·파스텔 거리·꽃, 빨강·흰색 줄무늬 마켓 부스(`buildBooth`), 건물 박스(회관·빨집·잡화점·집·시계탑), 나무·연못·가로등, 블록 이장님·주민(모자 `crown`/`cap`/`cat`·옷 색·표정·손 포즈), 말풍선(`BillboardGui`), 떠다니는 소품, `day`/`sunset`/`night` 조명, **장면별 카메라 키프레임(`CFrame` + `TweenService`)**, 자막·대사 주석(`-- SCENE 1: arrive — ...`).
+- 사용법: Roblox Studio → `ServerScriptService`에 Script로 붙여넣고 ▶ Play. 또는 내보낸 MCP 프롬프트를 Claude Code에 통째로 붙여넣으면 Roblox Studio MCP로 AI가 대신 만들어 줍니다.
+- 캐릭터는 전부 이 저장소의 **오리지널 블록 디자인**이며 외부 캐릭터·상표 에셋은 포함하지 않습니다.
+- `"renderer": "three3d" | "svg" | "roblox-studio"` — 생략하면 기존처럼 SVG(2.5D)로 렌더됩니다(하위 호환). 새 `in-this-town` 예시와 AI 생성 초안은 `"three3d"`가 기본입니다.
 
 ### AI 한 줄 생성 CLI — `scripts/generate-script.mjs`
 
@@ -390,6 +414,7 @@ node scripts/validate-script.mjs path/to/x.json   # 특정 파일
 | `edge-tts` *(기본)* | **무료** | 없음 | Microsoft Edge TTS CLI. `pip install edge-tts` 후 `--execute`로 생성 |
 | `typecast` | 유료 (문자 수/크레딧) | `TYPECAST_API_KEY` | `api.typecast.ai/v1/text-to-speech`, 모델 `ssfm-v31` |
 | `elevenlabs` | 유료 (구독 크레딧) | `ELEVENLABS_API_KEY` | `api.elevenlabs.io/v1/text-to-speech/{voice_id}` |
+| `fish-audio` | 유료 (**`s3-pro-free` $0 테스트** / `s3-pro` 300자 한국어 릴스 약 **$0.013**) | `FISH_AUDIO_API_KEY` (+ 선택 `FISH_AUDIO_REFERENCE_ID`) | "로블록스 톤" 바이럴 레시피 (`Fish Audio – In this town Roblox`). `api.fish.audio/v1/tts`, 기본 모델 `s3-pro-free` |
 | `none` | 무료 | 없음 | TTS 건너뜀 |
 
 ```bash
@@ -401,9 +426,14 @@ node scripts/generate-tts.mjs --dry-run examples/ai-news-sample.json --provider=
 # 실제 생성 (무료 CLI): edge-tts 설치 후
 node scripts/generate-tts.mjs --execute examples/in-this-town-mayor.json
 
+# Fish Audio "로블록스 톤" — 요청 형태만 미리보기 (무과금)
+node scripts/generate-tts.mjs --provider fish-audio --dry-run examples/in-this-town-mayor.json
+
 # 실제 생성 (유료): 키를 환경변수로 직접 전달할 때만 호출됩니다
 TYPECAST_API_KEY=... node scripts/generate-tts.mjs --execute examples/in-this-town-mayor.json --provider=typecast
 ELEVENLABS_API_KEY=... node scripts/generate-tts.mjs --execute examples/ai-news-sample.json --provider=elevenlabs --voice=<voice_id>
+FISH_AUDIO_API_KEY=... FISH_AUDIO_REFERENCE_ID=... node scripts/generate-tts.mjs --execute examples/in-this-town-mayor.json --provider=fish-audio
+FISH_AUDIO_API_KEY=... FISH_AUDIO_REFERENCE_ID=... node scripts/generate-tts.mjs --execute examples/in-this-town-mayor.json --provider=fish-audio --model s3-pro
 ```
 
 - 우선순위: CLI `--provider` > 스크립트 `tts.provider` > `edge-tts`
@@ -491,6 +521,9 @@ IG_USER_ID=... IG_ACCESS_TOKEN=... node scripts/publish-trial-reel.mjs --execute
 `audio.bgm` / `audio.sfx` 필드는 스키마와 검증기, 렌더 파이프라인 메타데이터용으로 예약되어 있습니다.
 현재 샘플 렌더는 무음으로 출력되며, 오디오 자동 믹싱(`<Audio>` 연결, BGM 더킹, SFX 큐)은 아래 로드맵 1순위입니다.
 
+> **BGM 분위기 메모**: 바이럴 "로블록스 마을" 릴스는 `TEMPOREX – Numbers` 같은 잔잔한 루프를 배경에 까는 경우가 많습니다.
+> 저작권 있는 오디오 파일은 이 저장소에 커밋하지 않습니다 — 원하는 트랙을 직접 `public/audio/`에 두고 `audio.bgm.src`로 가리키세요.
+
 ---
 
 ## 로드맵
@@ -502,7 +535,10 @@ IG_USER_ID=... IG_ACCESS_TOKEN=... node scripts/publish-trial-reel.mjs --execute
 - [ ] **AI 뉴스 파이프라인**: RSS/릴리스 노트 → `ai-news` 스크립트 자동 초안
 - [ ] **Trial Reels 자동화**: 렌더 → 공개 호스팅 업로드 → `publish-trial-reel.mjs --execute` 원클릭
 - [ ] **추가 템플릿**: 실험/리뷰 포맷, GPT-6.3 Astra 같은 신기능 분석 전용 레이아웃
-- [ ] **선택적 three.js 렌더러**: `TownScene` 스키마 그대로 `@remotion/three` 백엔드 추가
+- [x] **three.js 3D 디오라마 렌더러 (v4)**: `"renderer": "three3d"` — 파스텔 3D 마을, 줄무늬 부스, 블록 캐릭터, 외곽선 자막
+- [x] **로블록스 스튜디오 내보내기 (v4)**: Luau 스크립트 + Claude Code + Roblox Studio MCP 프롬프트
+- [x] **Fish Audio TTS 어댑터 (v4)**: "로블록스 톤" 보이스 레시피, 기본 dry-run 안전장치
+- [x] **한국어 Studio UI (v4)**: 3단계 흐름 + 렌더러 스위치 + 접이식 대본 코드
 - [ ] **유료 영상 컷 실연결**: Kling/Runway/Veo SDK 래퍼 + 폴링 + `public/clips/` 자동 저장
 
 ---

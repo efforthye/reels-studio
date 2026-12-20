@@ -5,12 +5,13 @@ import { validateReelScript } from "../src/core/schema";
 import type {
   PovMood,
   ReelScript,
-  Scene,
+  RendererKind,
   TtsProvider,
   VideoProvider,
 } from "../src/core/schema";
 import { resolveCaptions } from "../src/core/captions";
 import { buildTimeline, locateFrame } from "../src/core/timeline";
+import { exportRobloxPackage } from "../src/core/robloxExporter";
 import { STUDIO_EXAMPLES, getExample, type StudioExample } from "./examples";
 import { StudioTimeline } from "./StudioTimeline";
 import { PromptGenerator, type GeneratedReelMeta } from "./PromptGenerator";
@@ -41,20 +42,45 @@ function assignOptional(target: object, key: string, value: string): void {
 }
 
 const TTS_OPTIONS: Array<{ value: TtsProvider; label: string }> = [
-  { value: "edge-tts", label: "edge-tts · 무료 CLI" },
+  { value: "edge-tts", label: "edge-tts · 무료" },
+  { value: "fish-audio", label: "Fish Audio (로블록스 톤) · 유료" },
   { value: "typecast", label: "Typecast · 유료 (한국어 성우)" },
   { value: "elevenlabs", label: "ElevenLabs · 유료" },
-  { value: "none", label: "none · TTS 끄기" },
+  { value: "none", label: "끄기 (목소리 없음)" },
 ];
+
+const TTS_LABEL: Record<TtsProvider, string> = {
+  "edge-tts": "edge-tts (무료)",
+  "fish-audio": "Fish Audio (로블록스 톤)",
+  typecast: "Typecast (유료)",
+  elevenlabs: "ElevenLabs (유료)",
+  none: "끄기",
+};
 
 const CLIP_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "template", label: "template · 기본 렌더" },
-  { value: "kling", label: "kling · 유료 AI 영상" },
-  { value: "runway", label: "runway · 유료 AI 영상" },
-  { value: "veo", label: "veo · 유료 AI 영상" },
+  { value: "template", label: "기본 렌더 (템플릿 그대로)" },
+  { value: "kling", label: "Kling · 유료 AI 영상" },
+  { value: "runway", label: "Runway · 유료 AI 영상" },
+  { value: "veo", label: "Veo · 유료 AI 영상" },
 ];
 
-const POV_MOOD_OPTIONS: PovMood[] = ["night", "neon", "sunset"];
+const POV_MOOD_OPTIONS: Array<{ value: PovMood; label: string }> = [
+  { value: "night", label: "밤" },
+  { value: "neon", label: "네온" },
+  { value: "sunset", label: "노을" },
+];
+
+const SCENE_KIND_LABEL: Record<string, string> = {
+  town: "3D 마을",
+  news: "뉴스 카드",
+  pov: "POV 스튜디오",
+};
+
+const RENDERER_LABEL: Record<RendererKind, string> = {
+  three3d: "화사한 3D (무료)",
+  "roblox-studio": "로블록스 스튜디오 내보내기",
+  svg: "2D 아이소 (가볍게)",
+};
 
 const PlayIcon: React.FC = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -68,6 +94,37 @@ const PauseIcon: React.FC = () => (
     <rect x="9.4" y="2.4" width="3.6" height="11.2" rx="1" fill="currentColor" />
   </svg>
 );
+
+async function copyToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try {
+      document.execCommand("copy");
+    } catch {
+      /* ignore */
+    }
+    document.body.removeChild(area);
+  }
+}
+
+function downloadTextFile(fileName: string, text: string, mime = "text/plain;charset=utf-8"): void {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export const StudioApp: React.FC = () => {
   const initial = useRef<{ example: StudioExample; frame: number } | null>(null);
@@ -90,6 +147,7 @@ export const StudioApp: React.FC = () => {
   const [jsonText, setJsonText] = useState(() =>
     JSON.stringify(initial.current!.example.script, null, 2),
   );
+  const [jsonOpen, setJsonOpen] = useState(false);
   const [validation, setValidation] = useState<ValidationState>({
     ok: true,
     errors: [],
@@ -218,6 +276,7 @@ export const StudioApp: React.FC = () => {
     playerRef.current?.pause();
     setPlaying(false);
     const clone = cloneScript(nextScript);
+    if (clone.template === "in-this-town" && !clone.renderer) clone.renderer = "three3d";
     setExampleId("generated");
     setGeneratedMeta(meta);
     setScript(clone);
@@ -270,22 +329,7 @@ export const StudioApp: React.FC = () => {
   };
 
   const copyText = async (id: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const area = document.createElement("textarea");
-      area.value = text;
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      try {
-        document.execCommand("copy");
-      } catch {
-        /* ignore */
-      }
-      document.body.removeChild(area);
-    }
+    await copyToClipboard(text);
     setCopiedId(id);
     window.setTimeout(() => setCopiedId((current) => (current === id ? null : current)), 1600);
   };
@@ -294,21 +338,26 @@ export const StudioApp: React.FC = () => {
   const scriptFile = generatedMeta ? `out/${script.slug ?? "generated"}.json` : activeExample.file;
   const commandTopic = (generatedMeta?.topic ?? script.title).replace(/"/g, '\\"');
   const commands = [
-    { id: "render", label: "MP4 렌더", cmd: `node scripts/render.mjs ${scriptFile}` },
+    { id: "render", label: "영상 저장 (MP4)", cmd: `node scripts/render.mjs ${scriptFile}` },
     {
-      id: "generate",
-      label: "AI 생성/재생성 CLI",
-      cmd: `node scripts/generate-script.mjs --template ${script.template} --topic "${commandTopic}" --out ${scriptFile}`,
+      id: "roblox",
+      label: "로블록스 스튜디오 스크립트 내보내기",
+      cmd: `node scripts/export-roblox-studio.mjs ${scriptFile} --out out/${script.slug ?? "reel"}.roblox.luau`,
+    },
+    {
+      id: "tts-dry",
+      label: "Fish Audio 목소리 미리보기 (무과금 dry-run)",
+      cmd: `node scripts/generate-tts.mjs --provider fish-audio --dry-run ${scriptFile}`,
     },
     {
       id: "tts",
-      label: "TTS 생성 (edge-tts 무료)",
+      label: "목소리 만들기 (edge-tts 무료)",
       cmd: `node scripts/generate-tts.mjs --execute ${scriptFile}`,
     },
     {
-      id: "trial",
-      label: "Trial Reels dry-run",
-      cmd: `node scripts/publish-trial-reel.mjs --dry-run ${scriptFile}`,
+      id: "generate",
+      label: "AI 대본 다시 만들기 (CLI)",
+      cmd: `node scripts/generate-script.mjs --template ${script.template} --topic "${commandTopic}" --out ${scriptFile}`,
     },
   ];
 
@@ -332,10 +381,43 @@ export const StudioApp: React.FC = () => {
 
   const ttsProvider: TtsProvider = script.tts?.provider ?? "edge-tts";
   const statusLabel = validation.ok
-    ? `유효 · ${timeline.totalFrames}F · ${(timeline.totalFrames / timeline.fps).toFixed(1)}s`
+    ? `정상 · ${timeline.totalFrames}프레임 · ${(timeline.totalFrames / timeline.fps).toFixed(1)}초`
     : `오류 ${validation.errors.length}건`;
 
   const sceneAcceptsPovHighlight = activeScene?.kind === "pov";
+
+  /* ---------- renderer switch (A: 3D / B: Roblox Studio export) ---------- */
+  const rendererValue: RendererKind = script.renderer ?? "svg";
+  const isTownTemplate = script.template === "in-this-town";
+
+  const applyRenderer = (next: RendererKind) => {
+    if (next !== "svg" && !isTownTemplate) {
+      // 3D / Roblox는 3D 마을 템플릿에서 동작 → 3D 마을 예시로 바꿔 바로 보여 준다.
+      const townExample =
+        STUDIO_EXAMPLES.find((item) => item.id === "in-this-town-mayor") ??
+        STUDIO_EXAMPLES.find((item) => item.templateId === "in-this-town") ??
+        STUDIO_EXAMPLES[0];
+      playerRef.current?.pause();
+      setPlaying(false);
+      setGeneratedMeta(null);
+      const clone = cloneScript(townExample.script);
+      clone.renderer = next;
+      setExampleId(townExample.id);
+      setScript(clone);
+      setJsonText(JSON.stringify(clone, null, 2));
+      setValidation({ ok: true, errors: [], warnings: [] });
+      pendingSeekRef.current = 0;
+      setFrame(0);
+      setSeekToken((token) => token + 1);
+      return;
+    }
+    mutateScript((draft) => {
+      draft.renderer = next;
+    });
+  };
+
+  /* ---------- Roblox Studio export (client-side, instant, offline) ---------- */
+  const robloxPackage = useMemo(() => exportRobloxPackage(script), [script]);
 
   return (
     <div className="app">
@@ -343,22 +425,24 @@ export const StudioApp: React.FC = () => {
         <div className="brand">
           <span className="brand-mark">▶</span>
           <span className="brand-name">reels-studio</span>
-          <span className="brand-version">v3 · AI Studio</span>
+          <span className="brand-version">v4 · 한국어</span>
         </div>
-        <div className="topbar-center">
-          <span className="topbar-example">{topbarLabel}</span>
-          <span className="topbar-chip">{templateDef.compositionId}</span>
-          <span className="topbar-chip">9:16 · {timeline.width}×{timeline.height}@{timeline.fps}</span>
-        </div>
+        <nav className="step-strip" aria-label="진행 순서">
+          <span className="step-chip">1. 아이디어 입력</span>
+          <span className="step-arrow">→</span>
+          <span className="step-chip is-active">2. 생성해서 보기</span>
+          <span className="step-arrow">→</span>
+          <span className="step-chip">3. 영상 저장 / 로블록스 내보내기</span>
+        </nav>
         <div className="topbar-right">
           <span className={`status-pill ${validation.ok ? "ok" : "err"}`}>{statusLabel}</span>
           <span className="live-pill">
-            <i /> @remotion/player 실시간
+            <i /> 실시간 미리보기
           </span>
         </div>
       </header>
 
-      {/* ---------------- LEFT PANEL ---------------- */}
+      {/* ---------------- LEFT PANEL: STEP 1 ---------------- */}
       <aside className="side left-panel">
         <PromptGenerator onGenerated={handleGenerated} />
 
@@ -383,8 +467,8 @@ export const StudioApp: React.FC = () => {
                     <span className="template-card-name">{template.displayName}</span>
                   </div>
                   <div className="template-card-meta">
-                    <span className="mono">{template.compositionId}</span>
-                    <span className="template-card-id">{template.id}</span>
+                    <span>{SCENE_KIND_LABEL[template.id] ?? template.id}</span>
+                    <span>9:16 세로 릴스</span>
                   </div>
                 </button>
               );
@@ -413,7 +497,7 @@ export const StudioApp: React.FC = () => {
                   <div className="example-card-meta">
                     <span className="mono">{example.templateId}</span>
                     <span>
-                      {t.scenes.length}장면 · {(t.totalFrames / t.fps).toFixed(1)}s
+                      {t.scenes.length}장면 · {(t.totalFrames / t.fps).toFixed(1)}초
                     </span>
                   </div>
                 </button>
@@ -422,69 +506,85 @@ export const StudioApp: React.FC = () => {
           </div>
         </section>
 
-        <section className="panel panel-grow">
-          <div className="panel-head">
-            <span>스크립트 JSON</span>
-            <div className="panel-head-actions">
-              <button type="button" className="mini-btn" onClick={formatJson}>
-                포맷
-              </button>
-              <button
-                type="button"
-                className="mini-btn"
-                onClick={revertJson}
-              >
-                되돌리기
-              </button>
-            </div>
-          </div>
-          <textarea
-            className={`json-editor${validation.ok ? "" : " has-error"}`}
-            spellCheck={false}
-            value={jsonText}
-            onChange={(event) => handleJsonChange(event.target.value)}
-            aria-label="ReelScript JSON editor"
-          />
-          <div className={`validation-box${validation.ok ? " ok" : " err"}`}>
-            <div className="validation-line">
-              <i />
-              {validation.ok ? (
-                <span>
-                  스키마 통과 — 편집하면 라이브 플레이어에 바로 반영됩니다
-                  {validation.warnings.length > 0 ? ` · 경고 ${validation.warnings.length}` : ""}
-                </span>
-              ) : (
-                <span>스키마 오류 {validation.errors.length}건 — 수정 전까지 이전 유효 스크립트로 재생합니다</span>
-              )}
-            </div>
-            {validation.errors.slice(0, 6).map((message, index) => (
-              <div key={`err-${index}`} className="validation-item error">
-                ✗ {message}
+        {/* collapsible advanced JSON editor */}
+        <section className={`panel json-panel${jsonOpen ? " is-open" : ""}`}>
+          <button
+            type="button"
+            className="collapsible-head"
+            aria-expanded={jsonOpen}
+            onClick={() => setJsonOpen((open) => !open)}
+          >
+            <span>
+              <span className="collapsible-caret">{jsonOpen ? "▾" : "▸"}</span> 고급 설정 (대본 코드)
+            </span>
+            <span className="panel-tag">{jsonOpen ? "닫기" : "필요할 때만"}</span>
+          </button>
+          {jsonOpen ? (
+            <>
+              <div className="collapsible-actions">
+                <span className="hint-inline">JSON을 직접 고쳐도 돼요. 저장하면 바로 미리보기에 반영돼요.</span>
+                <div className="panel-head-actions">
+                  <button type="button" className="mini-btn" onClick={formatJson}>
+                    정리
+                  </button>
+                  <button type="button" className="mini-btn" onClick={revertJson}>
+                    되돌리기
+                  </button>
+                </div>
               </div>
-            ))}
-            {validation.warnings.slice(0, 4).map((message, index) => (
-              <div key={`warn-${index}`} className="validation-item warning">
-                ! {message}
+              <textarea
+                className={`json-editor${validation.ok ? "" : " has-error"}`}
+                spellCheck={false}
+                value={jsonText}
+                onChange={(event) => handleJsonChange(event.target.value)}
+                aria-label="대본 코드(JSON) 편집기"
+              />
+              <div className={`validation-box${validation.ok ? " ok" : " err"}`}>
+                <div className="validation-line">
+                  <i />
+                  {validation.ok ? (
+                    <span>
+                      대본 코드 정상 — 고치면 미리보기에 바로 반영돼요
+                      {validation.warnings.length > 0 ? ` · 주의 ${validation.warnings.length}` : ""}
+                    </span>
+                  ) : (
+                    <span>대본 코드 오류 {validation.errors.length}건 — 고치기 전까지 이전 대본으로 재생해요</span>
+                  )}
+                </div>
+                {validation.errors.slice(0, 6).map((message, index) => (
+                  <div key={`err-${index}`} className="validation-item error">
+                    ✗ {message}
+                  </div>
+                ))}
+                {validation.warnings.slice(0, 4).map((message, index) => (
+                  <div key={`warn-${index}`} className="validation-item warning">
+                    ! {message}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          ) : (
+            <div className="collapsible-preview">
+              처음 쓰는 분은 안 열어도 돼요. 대본 제목·장면·문구를 숫자까지 직접 바꾸고 싶을 때만 열면 돼요.
+            </div>
+          )}
         </section>
       </aside>
 
-      {/* ---------------- CENTER: PLAYER + TIMELINE ---------------- */}
+      {/* ---------------- CENTER: STEP 2 (preview + timeline) ---------------- */}
       <main className="center">
         <div className="stage">
           <div className="stage-card info-card">
-            <div className="eyebrow">COMPOSITION</div>
-            <div className="info-comp-id">{templateDef.compositionId}</div>
-            <div className="info-template-name">{templateDef.displayName}</div>
+            <div className="eyebrow">영상 정보</div>
+            <div className="info-comp-id">{templateDef.displayName}</div>
+            <div className="info-template-name">{topbarLabel}</div>
             <p className="info-desc">{templateDef.description}</p>
             <div className="info-meta">
-              <div><span>템플릿 id</span><b className="mono">{templateDef.id}</b></div>
-              <div><span>해상도</span><b>{timeline.width}×{timeline.height} (9:16)</b></div>
-              <div><span>FPS</span><b>{timeline.fps} fps</b></div>
-              <div><span>길이</span><b>{(timeline.totalFrames / timeline.fps).toFixed(1)}s · {timeline.totalFrames}F</b></div>
-              <div><span>장면</span><b>{timeline.scenes.length}개 + hook + CTA</b></div>
+              <div><span>렌더러</span><b>{RENDERER_LABEL[rendererValue]}</b></div>
+              <div><span>화면</span><b>{timeline.width}×{timeline.height} (9:16)</b></div>
+              <div><span>초당 장수</span><b>{timeline.fps}장</b></div>
+              <div><span>길이</span><b>{(timeline.totalFrames / timeline.fps).toFixed(1)}초 · {timeline.totalFrames}프레임</b></div>
+              <div><span>장면</span><b>{timeline.scenes.length}개 + 인트로 + 엔딩</b></div>
             </div>
           </div>
 
@@ -508,27 +608,29 @@ export const StudioApp: React.FC = () => {
           </div>
 
           <div className="stage-card live-card">
-            <div className="eyebrow">LIVE INSPECT</div>
+            <div className="eyebrow">지금 이 장면</div>
             <div className="live-phase-row">
-              <span className={`phase-pill phase-${loc.phase}`}>{loc.phase.toUpperCase()}</span>
-              <span className="live-frame">F {String(frame).padStart(3, "0")}</span>
+              <span className={`phase-pill phase-${loc.phase}`}>
+                {loc.phase === "hook" ? "인트로" : loc.phase === "scene" ? `장면 ${activeSceneIndex + 1}` : "엔딩"}
+              </span>
+              <span className="live-frame">프레임 {String(frame).padStart(3, "0")}</span>
             </div>
             {activeScene ? (
               <>
-                <div className="live-scene-id">{activeScene.id}</div>
-                <div className="live-scene-kind">{activeScene.kind} scene · {activeSpan?.durationInFrames}F</div>
-                {activeScene.caption ? (
-                  <div className="live-caption">“{activeScene.caption}”</div>
-                ) : null}
+                <div className="live-scene-id">{activeScene.caption || activeScene.id}</div>
+                <div className="live-scene-kind">
+                  {SCENE_KIND_LABEL[activeScene.kind] ?? activeScene.kind} · {activeSpan?.durationInFrames}프레임
+                </div>
               </>
             ) : (
-              <div className="live-scene-id">{loc.phase === "hook" ? "HOOK" : "CTA"}</div>
+              <div className="live-scene-id">{loc.phase === "hook" ? "인트로 (훅)" : "엔딩 (CTA)"}</div>
             )}
             <div className="live-divider" />
-            <div className="live-kv"><span>나레이션</span><b>{script.narration?.cues?.length ?? (script.narration?.text ? 1 : 0)} cues</b></div>
-            <div className="live-kv"><span>자막</span><b>{captions.length} cues</b></div>
-            <div className="live-kv"><span>TTS</span><b>{ttsProvider}</b></div>
-            <div className="live-kv"><span>BGM</span><b>{script.audio?.bgm ? "ON" : "OFF"}</b></div>
+            <div className="live-kv"><span>나레이션</span><b>{script.narration?.cues?.length ?? (script.narration?.text ? 1 : 0)}개</b></div>
+            <div className="live-kv"><span>자막</span><b>{captions.length}개</b></div>
+            <div className="live-kv"><span>목소리</span><b>{TTS_LABEL[ttsProvider]}</b></div>
+            <div className="live-kv"><span>배경음악</span><b>{script.audio?.bgm ? "켜짐" : "꺼짐"}</b></div>
+            <div className="live-kv"><span>렌더러</span><b>{RENDERER_LABEL[rendererValue]}</b></div>
             <div className="live-kv"><span>현재 시간</span><b className="mono">{formatSeconds(frame, timeline.fps)}</b></div>
           </div>
         </div>
@@ -555,23 +657,23 @@ export const StudioApp: React.FC = () => {
               value={Math.min(frame, Math.max(0, timeline.totalFrames - 1))}
               style={{ ["--accent" as string]: accent }}
               onChange={(event) => seekTo(Number(event.target.value))}
-              aria-label="프레임 스크러버"
+              aria-label="프레임 위치"
             />
             <div className="scrubber-meta">
               <span className="mono">{formatSeconds(frame, timeline.fps)}</span>
               <span> / </span>
               <span className="mono">{formatSeconds(timeline.totalFrames, timeline.fps)}</span>
               <span className="sep">·</span>
-              <span>frame <b className="mono">{frame}</b> / {timeline.totalFrames - 1}</span>
+              <span>프레임 <b className="mono">{frame}</b> / {timeline.totalFrames - 1}</span>
               <span className="sep">·</span>
-              <span><b className="mono">{timeline.fps}</b> FPS</span>
+              <span><b className="mono">{timeline.fps}</b>장/초</span>
               <span className="sep">·</span>
               <span>{playing ? "재생 중" : "일시정지"}</span>
             </div>
           </div>
           <label className="loop-toggle">
             <input type="checkbox" checked={loop} onChange={(event) => setLoop(event.target.checked)} />
-            <span>루프</span>
+            <span>반복 재생</span>
           </label>
         </div>
 
@@ -587,18 +689,119 @@ export const StudioApp: React.FC = () => {
         </div>
       </main>
 
-      {/* ---------------- RIGHT PANEL ---------------- */}
+      {/* ---------------- RIGHT PANEL: STEP 3 + inspector ---------------- */}
       <aside className="side right-panel">
+        <section className="panel step3-panel">
+          <div className="panel-head">
+            <span>3. 영상 저장 / 로블록스 내보내기</span>
+            <span className="panel-tag">렌더러 선택</span>
+          </div>
+
+          <div className="renderer-switch" role="radiogroup" aria-label="렌더러 선택">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={rendererValue === "three3d"}
+              className={`renderer-btn${rendererValue === "three3d" ? " is-active" : ""}`}
+              onClick={() => applyRenderer("three3d")}
+            >
+              <span className="renderer-btn-title">화사한 3D (무료)</span>
+              <span className="renderer-btn-sub">파스텔 3D 디오라마 · three.js</span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={rendererValue === "roblox-studio"}
+              className={`renderer-btn${rendererValue === "roblox-studio" ? " is-active" : ""}`}
+              onClick={() => applyRenderer("roblox-studio")}
+            >
+              <span className="renderer-btn-title">로블록스 스튜디오 내보내기</span>
+              <span className="renderer-btn-sub">Luau 스크립트 + MCP 프롬프트</span>
+            </button>
+          </div>
+          {!isTownTemplate ? (
+            <span className="hint">
+              3D·로블록스는 3D 마을 템플릿용이에요. 위 버튼을 누르면 3D 마을 예시로 바꿔서 바로 보여 줄게요.
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="ghost-link"
+              onClick={() => applyRenderer(rendererValue === "svg" ? "three3d" : "svg")}
+            >
+              {rendererValue === "svg" ? "화사한 3D로 보기" : "가벼운 2D(SVG)로 보기"}
+            </button>
+          )}
+
+          {rendererValue === "roblox-studio" ? (
+            <div className="export-card">
+              <div className="export-card-head">
+                <span className="export-card-title">로블록스 스튜디오로 보내기</span>
+                <span className="export-stats">
+                  장면 {robloxPackage.stats.scenes} · 캐릭터 {robloxPackage.stats.characters}명 · Luau {robloxPackage.stats.lines}줄
+                </span>
+              </div>
+              <div className="export-actions">
+                <button
+                  type="button"
+                  className="export-btn primary"
+                  onClick={() => downloadTextFile(robloxPackage.fileName, robloxPackage.luau, "text/x-lua;charset=utf-8")}
+                >
+                  ⬇ 로블록스 스크립트 다운로드 (.luau)
+                </button>
+                <button
+                  type="button"
+                  className={`export-btn${copiedId === "roblox-luau" ? " is-copied" : ""}`}
+                  onClick={() => void copyText("roblox-luau", robloxPackage.luau)}
+                >
+                  {copiedId === "roblox-luau" ? "복사됨 ✓" : "📋 스크립트 복사"}
+                </button>
+                <button
+                  type="button"
+                  className={`export-btn${copiedId === "roblox-prompt" ? " is-copied" : ""}`}
+                  onClick={() => void copyText("roblox-prompt", robloxPackage.prompt)}
+                >
+                  {copiedId === "roblox-prompt" ? "복사됨 ✓" : "🤖 Claude Code + Roblox Studio MCP 프롬프트 복사"}
+                </button>
+              </div>
+              <span className="hint">
+                Roblox Studio → ServerScriptService에 Script로 붙여넣고 ▶ Play하면 카메라·조명까지 자동으로 움직여요.
+                MCP 프롬프트는 Claude Code에 통째로 붙여넣으면 AI가 대신 만들어 줘요.
+              </span>
+            </div>
+          ) : (
+            <div className="export-card export-card-quiet">
+              <div className="export-card-head">
+                <span className="export-card-title">영상 저장 준비 완료</span>
+                <span className="export-stats">{rendererValue === "three3d" ? "화사한 3D" : "2D 아이소"} · {timeline.width}×{timeline.height}</span>
+              </div>
+              <button
+                type="button"
+                className={`export-btn${copiedId === "render-cmd" ? " is-copied" : ""}`}
+                onClick={() => void copyText("render-cmd", `node scripts/render.mjs ${scriptFile}`)}
+              >
+                {copiedId === "render-cmd" ? "복사됨 ✓" : "📋 MP4 저장 명령 복사"}
+              </button>
+              <span className="hint">
+                아래 '영상 저장 (MP4)' 명령을 터미널에 붙여넣으면 파일이 만들어져요. 로블록스로도 내보내려면 위에서
+                '로블록스 스튜디오 내보내기'를 눌러 주세요.
+              </span>
+            </div>
+          )}
+        </section>
+
         <section className="panel">
           <div className="panel-head">
-            <span>인스펙터</span>
-            <span className="panel-tag">{loc.phase === "scene" ? `SCENE ${activeSceneIndex + 1}` : loc.phase.toUpperCase()}</span>
+            <span>장면 편집</span>
+            <span className="panel-tag">
+              {loc.phase === "scene" ? `장면 ${activeSceneIndex + 1}` : loc.phase === "hook" ? "인트로" : "엔딩"}
+            </span>
           </div>
 
           <div className="inspector-group">
-            <div className="inspector-group-title">HOOK</div>
+            <div className="inspector-group-title">인트로 (첫 장면)</div>
             <div className="field">
-              <label>훅 텍스트</label>
+              <label>훅 문구</label>
               <textarea
                 rows={2}
                 value={script.hook.text}
@@ -611,7 +814,7 @@ export const StudioApp: React.FC = () => {
             </div>
             <div className="field-row">
               <div className="field">
-                <label>하이라이트</label>
+                <label>강조 단어</label>
                 <input
                   value={script.hook.highlight ?? ""}
                   onChange={(event) =>
@@ -622,7 +825,7 @@ export const StudioApp: React.FC = () => {
                 />
               </div>
               <div className="field">
-                <label>서브텍스트</label>
+                <label>작은 부제</label>
                 <input
                   value={script.hook.subtext ?? ""}
                   onChange={(event) =>
@@ -638,17 +841,17 @@ export const StudioApp: React.FC = () => {
           <div className="inspector-group">
             <div className="inspector-group-title">
               선택된 장면
-              {activeScene ? <span className="inspector-kind">{activeScene.kind}</span> : null}
+              {activeScene ? <span className="inspector-kind">{SCENE_KIND_LABEL[activeScene.kind] ?? activeScene.kind}</span> : null}
             </div>
             {activeScene ? (
               <>
                 <div className="field-row">
                   <div className="field">
-                    <label>장면 id</label>
+                    <label>장면 이름</label>
                     <input value={activeScene.id} readOnly />
                   </div>
                   <div className="field field-sm">
-                    <label>길이(프레임)</label>
+                    <label>길이 (프레임)</label>
                     <input
                       type="number"
                       min={1}
@@ -663,7 +866,7 @@ export const StudioApp: React.FC = () => {
                   </div>
                 </div>
                 <div className="field">
-                  <label>캡션</label>
+                  <label>자막</label>
                   <input
                     value={activeScene.caption ?? ""}
                     onChange={(event) =>
@@ -674,7 +877,7 @@ export const StudioApp: React.FC = () => {
                   />
                 </div>
                 <div className="field">
-                  <label>나레이션</label>
+                  <label>나레이션 (읽어 줄 말)</label>
                   <textarea
                     rows={2}
                     value={activeScene.narration ?? ""}
@@ -702,7 +905,7 @@ export const StudioApp: React.FC = () => {
                       />
                     </div>
                     <div className="field">
-                      <label>헤드라인 하이라이트</label>
+                      <label>헤드라인 강조 단어</label>
                       <input
                         value={activeScene.highlight ?? ""}
                         onChange={(event) =>
@@ -719,7 +922,7 @@ export const StudioApp: React.FC = () => {
                 {sceneAcceptsPovHighlight && activeScene.kind === "pov" ? (
                   <>
                     <div className="field">
-                      <label>POV 오버레이 텍스트</label>
+                      <label>화면 가운데 문구 (POV)</label>
                       <textarea
                         rows={3}
                         value={activeScene.povText ?? ""}
@@ -732,7 +935,7 @@ export const StudioApp: React.FC = () => {
                       />
                     </div>
                     <div className="field">
-                      <label>POV 하이라이트</label>
+                      <label>POV 강조 단어</label>
                       <input
                         value={activeScene.povHighlight ?? ""}
                         onChange={(event) =>
@@ -745,7 +948,7 @@ export const StudioApp: React.FC = () => {
                     </div>
                     <div className="field-row">
                       <div className="field">
-                        <label>서브 칩</label>
+                        <label>작은 칩 문구</label>
                         <input
                           value={activeScene.povSubtext ?? ""}
                           onChange={(event) =>
@@ -757,7 +960,7 @@ export const StudioApp: React.FC = () => {
                         />
                       </div>
                       <div className="field field-sm">
-                        <label>무드</label>
+                        <label>분위기</label>
                         <select
                           value={activeScene.mood ?? "night"}
                           onChange={(event) =>
@@ -768,15 +971,15 @@ export const StudioApp: React.FC = () => {
                           }
                         >
                           {POV_MOOD_OPTIONS.map((mood) => (
-                            <option key={mood} value={mood}>
-                              {mood}
+                            <option key={mood.value} value={mood.value}>
+                              {mood.label}
                             </option>
                           ))}
                         </select>
                       </div>
                     </div>
                     <div className="field">
-                      <label>댓글 유도 CTA 필</label>
+                      <label>댓글 유도 문구</label>
                       <input
                         value={activeScene.ctaPill ?? ""}
                         placeholder="예: 댓글 'STUDIO' 남기면 세팅 공유"
@@ -793,7 +996,7 @@ export const StudioApp: React.FC = () => {
 
                 {activeScene.kind === "town" ? (
                   <div className="field">
-                    <label>말풍선 텍스트</label>
+                    <label>말풍선 문구</label>
                     <input
                       value={activeScene.speech?.text ?? ""}
                       placeholder="(비워 두면 말풍선 없음)"
@@ -816,7 +1019,7 @@ export const StudioApp: React.FC = () => {
                 ) : null}
 
                 <div className="field">
-                  <label>AI 영상 컷 슬롯</label>
+                  <label>AI 영상 컷 (선택 · 비워 두면 템플릿으로 렌더)</label>
                   <select
                     value={clipProvider}
                     onChange={(event) =>
@@ -844,7 +1047,7 @@ export const StudioApp: React.FC = () => {
                   {clipProvider !== "template" ? (
                     <input
                       className="mt-6"
-                      placeholder="clip prompt (generate-clip.mjs 에서 사용)"
+                      placeholder="이 컷에 대한 설명 (AI 영상 생성용)"
                       value={activeScene.clip?.prompt ?? ""}
                       onChange={(event) =>
                         mutateScript((draft) => {
@@ -856,25 +1059,25 @@ export const StudioApp: React.FC = () => {
                   ) : null}
                   <span className="hint">
                     {clipType === "video_clip" || clipProvider !== "template"
-                      ? "clip.src 가 비어 있으면 지금은 템플릿 장면으로 대체 렌더됩니다. 유료 컷은 --execute 없이는 호출되지 않아요."
-                      : "기본은 템플릿 렌더. kling/runway/veo 를 고르면 유료 AI 컷 슬롯이 생깁니다."}
+                      ? "영상 파일이 아직 없으면 템플릿 장면으로 대신 그려요. 유료 컷은 --execute 없이는 돈이 나가지 않아요."
+                      : "기본은 템플릿 그대로 그려요. Kling·Runway·Veo를 고르면 유료 AI 컷 자리를 만들 수 있어요."}
                   </span>
                 </div>
               </>
             ) : (
               <div className="empty-state">
                 {loc.phase === "hook"
-                  ? "HOOK 구간입니다. 타임라인에서 장면 클립을 클릭하면 장면별로 편집할 수 있어요."
-                  : "CTA 구간입니다. 타임라인에서 장면 클립을 클릭하면 장면별로 편집할 수 있어요."}
+                  ? "인트로 구간이에요. 타임라인에서 장면 막대를 누르면 장면별로 고칠 수 있어요."
+                  : "엔딩 구간이에요. 타임라인에서 장면 막대를 누르면 장면별로 고칠 수 있어요."}
               </div>
             )}
           </div>
 
           <div className="inspector-group">
-            <div className="inspector-group-title">TTS 보이스</div>
+            <div className="inspector-group-title">목소리 (TTS)</div>
             <div className="field-row">
               <div className="field">
-                <label>프로바이더</label>
+                <label>목소리 종류</label>
                 <select
                   value={ttsProvider}
                   onChange={(event) => {
@@ -887,7 +1090,7 @@ export const StudioApp: React.FC = () => {
                       }
                       let voiceId = current.voiceId ?? "";
                       if (
-                        (provider === "typecast" || provider === "elevenlabs") &&
+                        (provider === "typecast" || provider === "elevenlabs" || provider === "fish-audio") &&
                         (voiceId === "" || voiceId.startsWith("ko-KR"))
                       ) {
                         voiceId = "";
@@ -907,7 +1110,7 @@ export const StudioApp: React.FC = () => {
                 </select>
               </div>
               <div className="field field-sm">
-                <label>속도</label>
+                <label>말하기 속도</label>
                 <input
                   type="number"
                   step={0.05}
@@ -925,10 +1128,16 @@ export const StudioApp: React.FC = () => {
               </div>
             </div>
             <div className="field">
-              <label>보이스 ID</label>
+              <label>{ttsProvider === "fish-audio" ? "레퍼런스 보이스 ID (선택)" : "보이스 ID"}</label>
               <input
                 value={script.tts?.voiceId ?? ""}
-                placeholder={ttsProvider === "edge-tts" ? "ko-KR-SunHiNeural" : "provider voice id"}
+                placeholder={
+                  ttsProvider === "edge-tts"
+                    ? "ko-KR-SunHiNeural"
+                    : ttsProvider === "fish-audio"
+                      ? "FISH_AUDIO_REFERENCE_ID 또는 reference_id"
+                      : "보이스 ID"
+                }
                 onChange={(event) =>
                   mutateScript((draft) => {
                     draft.tts = {
@@ -939,7 +1148,13 @@ export const StudioApp: React.FC = () => {
                 }
               />
               <span className="hint">
-                edge-tts는 무료 CLI(API 키 없음). Typecast·ElevenLabs는 유료이며 --execute 시에만 호출됩니다.
+                {ttsProvider === "edge-tts"
+                  ? "edge-tts는 무료 CLI예요(API 키 없음). 터미널에 pip install edge-tts 한 번만 하면 돼요."
+                  : ttsProvider === "fish-audio"
+                    ? "Fish Audio (로블록스 톤)는 유료예요 — FISH_AUDIO_API_KEY와 레퍼런스 ID가 있을 때만 --execute로 호출돼요. s3-pro-free는 $0 테스트, s3-pro는 300자 한국어 릴스 약 $0.013이에요. dry-run은 돈이 안 나가요."
+                    : ttsProvider === "none"
+                      ? "목소리를 끄고 자막만으로 보여 줘요."
+                      : "유료 목소리예요. --execute를 줄 때만 호출되고 API 키가 없으면 바로 멈춰요."}
               </span>
             </div>
           </div>
@@ -947,8 +1162,8 @@ export const StudioApp: React.FC = () => {
 
         <section className="panel">
           <div className="panel-head">
-            <span>로컬 명령어</span>
-            <span className="panel-tag">원클릭 복사</span>
+            <span>터미널 명령 (복사해서 쓰기)</span>
+            <span className="panel-tag">한 번에 복사</span>
           </div>
           <div className="command-list">
             {commands.map((command) => (
@@ -960,7 +1175,7 @@ export const StudioApp: React.FC = () => {
                 <button
                   type="button"
                   className={`copy-btn${copiedId === command.id ? " is-copied" : ""}`}
-                  onClick={() => copyText(command.id, command.cmd)}
+                  onClick={() => void copyText(command.id, command.cmd)}
                 >
                   {copiedId === command.id ? "복사됨 ✓" : "복사"}
                 </button>
@@ -969,8 +1184,8 @@ export const StudioApp: React.FC = () => {
           </div>
           <span className="hint">
             {generatedMeta
-              ? `지금 스크립트는 아직 파일로 저장되지 않았어요. \`${scriptFile}\`로 저장하거나 AI CLI 명령을 실행하면 이 slug/topic 기준으로 생성됩니다. dry-run은 네트워크 호출·과금이 없습니다.`
-              : "인스펙터에서 편집한 내용을 실행하려면 먼저 JSON을 examples/ 파일에 저장하세요. dry-run은 네트워크 호출·과금이 없습니다."}
+              ? `지금 대본은 아직 파일로 저장되지 않았어요. \`${scriptFile}\`로 저장하거나 AI 명령을 실행하면 이 이름으로 만들어져요. dry-run은 인터넷 호출·과금이 없어요.`
+              : "편집한 내용을 터미널에서 실행하려면 먼저 예시 파일에 저장돼 있어야 해요. dry-run은 인터넷 호출·과금이 없어요."}
           </span>
         </section>
       </aside>

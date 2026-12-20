@@ -4,6 +4,7 @@
  * Serves the local AI generation endpoints alongside the Studio UI:
  *   GET  /api/providers        → boolean key flags ONLY (never key values)
  *   POST /api/generate-script  → { topic, template, provider? } → ReelScript
+ *   POST /api/export-roblox    → { script } → Roblox Studio Luau + MCP prompt
  *
  * Works with `npm run studio` (dev) and `npm run preview:studio` (preview).
  * Keys are read on the server from process.env / repo-root .env and are
@@ -19,6 +20,8 @@ import {
   ScriptGenerationError,
 } from "../src/core/scriptGenerator.ts";
 import { GENERATOR_TEMPLATES } from "../src/core/promptBuilder.ts";
+import { validateReelScript } from "../src/core/schema.ts";
+import { exportRobloxPackage } from "../src/core/robloxExporter.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MAX_BODY_BYTES = 64 * 1024;
@@ -117,6 +120,39 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, pathname: st
         const message = error instanceof Error ? error.message : String(error);
         sendJson(res, 500, { ok: false, error: `스크립트 생성 중 오류: ${message}` });
       }
+    }
+    return true;
+  }
+
+  if (pathname === "/api/export-roblox") {
+    if (method !== "POST") {
+      sendJson(res, 405, { ok: false, error: "POST만 지원합니다." });
+      return true;
+    }
+    try {
+      const raw = await readBody(req);
+      let payload: unknown = {};
+      try {
+        payload = raw.trim().length > 0 ? JSON.parse(raw) : {};
+      } catch {
+        sendJson(res, 400, { ok: false, error: "JSON 요청 본문을 파싱하지 못했습니다." });
+        return true;
+      }
+      const record = (typeof payload === "object" && payload !== null ? payload : {}) as Record<string, unknown>;
+      const validation = validateReelScript(record.script);
+      if (!validation.ok || !validation.value) {
+        sendJson(res, 400, {
+          ok: false,
+          error: "스크립트가 스키마 검증을 통과하지 못했습니다.",
+          errors: validation.errors,
+        });
+        return true;
+      }
+      const exported = exportRobloxPackage(validation.value);
+      sendJson(res, 200, { ok: true, ...exported });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      sendJson(res, 500, { ok: false, error: `로블록스 내보내기 중 오류: ${message}` });
     }
     return true;
   }

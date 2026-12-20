@@ -25,6 +25,7 @@ const PROVIDER_LABEL: Record<TtsProvider, string> = {
   "edge-tts": "edge-tts 무료",
   typecast: "Typecast 유료",
   elevenlabs: "ElevenLabs 유료",
+  "fish-audio": "Fish Audio 유료",
   none: "TTS 없음",
 };
 

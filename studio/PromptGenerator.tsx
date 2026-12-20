@@ -203,6 +203,7 @@ export const PromptGenerator: React.FC<PromptGeneratorProps> = ({ onGenerated })
                 ? `${providerDisplayName(provider, model)} AI 생성`
                 : "로컬 초안 모드";
             const script = validation.value;
+            if (script.template === "in-this-town" && !script.renderer) script.renderer = "three3d";
             const meta: GeneratedReelMeta = {
               mode,
               provider,
@@ -238,6 +239,7 @@ export const PromptGenerator: React.FC<PromptGeneratorProps> = ({ onGenerated })
         return;
       }
       const script = validation.value;
+      if (script.template === "in-this-town" && !script.renderer) script.renderer = "three3d";
       const meta: GeneratedReelMeta = {
         mode: "local-draft",
         provider: "local",
@@ -276,7 +278,7 @@ export const PromptGenerator: React.FC<PromptGeneratorProps> = ({ onGenerated })
   return (
     <section className="panel prompt-panel">
       <div className="panel-head">
-        <span className="prompt-title">✨ AI로 릴스 생성</span>
+        <span className="prompt-title">1. 아이디어 입력</span>
         <span className={`gen-mode-badge ${badgeTone}`} title={badgeTitle}>
           {badgeText}
         </span>
@@ -346,7 +348,7 @@ export const PromptGenerator: React.FC<PromptGeneratorProps> = ({ onGenerated })
               생성 중…
             </>
           ) : (
-            "✦ 생성해서 미리보기"
+            "✦ 2. 생성해서 보기"
           )}
         </button>
         <button
@@ -381,7 +383,7 @@ export const PromptGenerator: React.FC<PromptGeneratorProps> = ({ onGenerated })
       ) : null}
 
       <span className="hint">
-        스키마 검증을 통과한 스크립트만 적용됩니다. 예시를 누르면 입력창이 채워지고, Enter로도 생성돼요.
+        한 줄만 적고 Enter를 눌러도 돼요. 예시를 누르면 입력창이 채워져요. 검증을 통과한 대본만 미리보기에 적용돼요.
       </span>
     </section>
   );

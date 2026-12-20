@@ -9,6 +9,7 @@ import {
 } from "remotion";
 import type {
   ReelScript,
+  RendererKind,
   Scene,
   TimeOfDay,
   TownProp,
@@ -28,6 +29,8 @@ import type { TemplateProps } from "../types";
 import { FloatingProps } from "./FloatingProps";
 import { CAST_PRESETS, normalizeCharacter, project, withTownDefaults } from "./townLayout";
 import { TownStage, applyCamera, computeCamera } from "./TownStage";
+import { ThreeTownStage } from "./ThreeTownScene";
+import { computeThreeCamera, projectTownPoint } from "./threeCamera";
 
 export const calculateInThisTownMetadata: CalculateMetadataFunction<TemplateProps> = ({
   props,
@@ -181,6 +184,8 @@ interface TownSceneryProps {
   durationInFrames: number;
   showLocation?: boolean;
   showLabels?: boolean;
+  /** true → real three.js pastel 3D diorama. false → classic SVG isometric. */
+  use3d?: boolean;
 }
 
 const TownScenery: React.FC<TownSceneryProps> = ({
@@ -191,39 +196,70 @@ const TownScenery: React.FC<TownSceneryProps> = ({
   durationInFrames,
   showLocation = true,
   showLabels = true,
+  use3d = false,
 }) => {
-  const cam = computeCamera(town.focus, cameraOverride, localFrame, durationInFrames);
   const mayor =
     town.characters.find((character) => character.role === "mayor") ?? town.characters[0];
 
   let anchor = { x: 540, y: 1200 };
   let bubbleBottom = 900;
   if (mayor) {
-    const feet = applyCamera(cam, project(mayor.x, mayor.y, 0));
-    const scale = (mayor.scale ?? 0.86) * cam.zoom;
-    anchor = { x: feet.x, y: feet.y - 334 * scale };
-    bubbleBottom = anchor.y - 18;
+    if (use3d) {
+      const cam3 = computeThreeCamera(town.focus, cameraOverride, localFrame, durationInFrames);
+      // Chibi character height ≈ 2.2 world units at mayor scale (0.78).
+      const headHeight = 2.2 * ((mayor.scale ?? 0.78) / 0.78) + 0.12;
+      const head = projectTownPoint(cam3, mayor.x, mayor.y, headHeight);
+      anchor = { x: head.x, y: head.y };
+      // DOM `bottom` is measured from the bottom edge, screen projection from the top.
+      bubbleBottom = 1920 - anchor.y + 12;
+    } else {
+      const cam = computeCamera(town.focus, cameraOverride, localFrame, durationInFrames);
+      const feet = applyCamera(cam, project(mayor.x, mayor.y, 0));
+      const scale = (mayor.scale ?? 0.86) * cam.zoom;
+      anchor = { x: feet.x, y: feet.y - 334 * scale };
+      bubbleBottom = anchor.y - 18;
+    }
   }
-  const bubbleX = clamp(anchor.x, 300, 780);
-  const bubbleMaxWidth = Math.min(860, 2 * (Math.min(bubbleX, 1080 - bubbleX) - 36));
+  const bubbleX = clamp(anchor.x, use3d ? 250 : 300, use3d ? 830 : 780);
+  const bubbleMaxWidth = Math.min(use3d ? 900 : 860, 2 * (Math.min(bubbleX, 1080 - bubbleX) - 40));
+
+  const svgStage = (
+    <TownStage
+      timeOfDay={town.timeOfDay}
+      weather={town.weather}
+      focus={town.focus}
+      buildings={town.buildings}
+      characters={town.characters}
+      cameraOverride={cameraOverride}
+      localFrame={localFrame}
+      durationInFrames={durationInFrames}
+      showLabels={showLabels}
+    />
+  );
 
   return (
     <>
-      <TownStage
-        timeOfDay={town.timeOfDay}
-        weather={town.weather}
-        focus={town.focus}
-        buildings={town.buildings}
-        characters={town.characters}
-        cameraOverride={cameraOverride}
-        localFrame={localFrame}
-        durationInFrames={durationInFrames}
-        showLabels={showLabels}
-      />
+      {use3d ? (
+        <ThreeTownStage
+          timeOfDay={town.timeOfDay}
+          weather={town.weather}
+          focus={town.focus}
+          buildings={town.buildings}
+          characters={town.characters}
+          cameraOverride={cameraOverride}
+          localFrame={localFrame}
+          durationInFrames={durationInFrames}
+          showLabels={showLabels}
+          propsForScene={town.props as TownProp[]}
+          fallback={svgStage}
+        />
+      ) : (
+        svgStage
+      )}
 
       {showLocation ? <LocationPill location={town.location} timeOfDay={town.timeOfDay} /> : null}
 
-      {town.props.length > 0 ? (
+      {!use3d && town.props.length > 0 ? (
         <FloatingProps
           items={town.props as TownProp[]}
           cx={bubbleX}
@@ -251,6 +287,8 @@ const TownScenery: React.FC<TownSceneryProps> = ({
 
 export const InThisTown: React.FC<TemplateProps> = ({ script, showSafeZones }) => {
   const frame = useCurrentFrame();
+  const rendererKind: RendererKind = script.renderer ?? "svg";
+  const use3d = rendererKind === "three3d" || rendererKind === "roblox-studio";
   const timeline = useMemo(() => buildTimeline(script), [script]);
   const captions = useMemo(
     () => resolveCaptions(script as ReelScript, timeline),
@@ -281,6 +319,7 @@ export const InThisTown: React.FC<TemplateProps> = ({ script, showSafeZones }) =
           durationInFrames={loc.durationInFrames}
           showLocation={false}
           showLabels={false}
+          use3d={use3d}
         />
         <HookBanner
           hook={script.hook}
@@ -321,6 +360,7 @@ export const InThisTown: React.FC<TemplateProps> = ({ script, showSafeZones }) =
           cameraOverride={townScene.camera}
           localFrame={loc.localFrame}
           durationInFrames={loc.durationInFrames}
+          use3d={use3d}
         />
       );
     }
@@ -334,6 +374,7 @@ export const InThisTown: React.FC<TemplateProps> = ({ script, showSafeZones }) =
           durationInFrames={loc.durationInFrames}
           showLocation={false}
           showLabels={false}
+          use3d={use3d}
         />
         <CtaBanner
           cta={script.cta}
@@ -348,7 +389,12 @@ export const InThisTown: React.FC<TemplateProps> = ({ script, showSafeZones }) =
     <AbsoluteFill style={{ backgroundColor: "#14162b", fontFamily: KOREAN_FONT_STACK }}>
       {scenery}
       <AbsoluteFill style={{ backgroundColor: "#ffffff", opacity: flash, pointerEvents: "none" }} />
-      <CaptionBar captions={captions} accent="#ffd447" />
+      <CaptionBar
+        captions={captions}
+        accent={use3d ? "#ffe066" : "#ffd447"}
+        variant={use3d ? "outline" : "pill"}
+        lift={use3d ? 24 : 0}
+      />
       <SafeZoneGuide visible={showSafeZones} />
     </AbsoluteFill>
   );

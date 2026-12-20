@@ -1,6 +1,7 @@
 {
   "version": 1,
   "template": "in-this-town",
+  "renderer": "three3d",
   "title": "이 마을 이장님은 우리 집 고양이임",
   "slug": "in-this-town-mayor",
   "aspect": { "width": 1080, "height": 1920, "fps": 30 },

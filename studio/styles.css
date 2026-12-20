@@ -1627,3 +1627,225 @@ select {
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* v4 — Korean step flow, renderer switch, Roblox export, collapsible  */
+/* ------------------------------------------------------------------ */
+
+.step-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.step-chip {
+  font-size: 11px;
+  font-weight: 900;
+  color: #c8d2f0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-2);
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.step-chip.is-active {
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(122, 92, 255, 0.5), rgba(94, 231, 255, 0.18));
+  border-color: rgba(122, 92, 255, 0.8);
+  box-shadow: 0 0 14px rgba(122, 92, 255, 0.35);
+}
+
+.step-arrow {
+  color: #6f7b9d;
+  font-weight: 900;
+  font-size: 12px;
+}
+
+.renderer-switch {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.renderer-btn {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-2);
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.renderer-btn:hover {
+  border-color: #44507a;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.renderer-btn.is-active {
+  border-color: #6d8cff;
+  background: linear-gradient(180deg, rgba(122, 92, 255, 0.3) 0%, rgba(94, 231, 255, 0.1) 100%);
+  box-shadow: 0 0 0 1px rgba(109, 140, 255, 0.45), 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.renderer-btn-title {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #f2f5ff;
+}
+
+.renderer-btn-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.renderer-btn.is-active .renderer-btn-title {
+  color: #ffffff;
+}
+
+.ghost-link {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: #8fb3ff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.export-card {
+  border: 1px solid rgba(255, 90, 95, 0.45);
+  background: linear-gradient(180deg, rgba(255, 90, 95, 0.14), rgba(255, 212, 71, 0.06));
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.export-card-quiet {
+  border-color: var(--border-2);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.export-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.export-card-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.export-stats {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffc9a8;
+}
+
+.export-card-quiet .export-stats {
+  color: var(--muted);
+}
+
+.export-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.export-btn {
+  text-align: left;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid #2a3149;
+  color: #e7ecff;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.export-btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: #3b4668;
+}
+
+.export-btn.primary {
+  background: linear-gradient(180deg, #ff5a5f, #e63f48);
+  border-color: #ff8b8f;
+  color: #ffffff;
+  box-shadow: 0 6px 0 rgba(120, 20, 30, 0.55);
+}
+
+.export-btn.primary:hover {
+  filter: brightness(1.08);
+}
+
+.export-btn.is-copied {
+  border-color: #34d399;
+  color: #7ef0a8;
+}
+
+.json-panel {
+  gap: 8px;
+}
+
+.collapsible-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #b8c2df;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  text-align: left;
+}
+
+.collapsible-caret {
+  color: #8fb3ff;
+  margin-right: 4px;
+}
+
+.collapsible-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.hint-inline {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.collapsible-preview {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.json-panel.is-open {
+  flex: 1 1 auto;
+  min-height: 300px;
+}

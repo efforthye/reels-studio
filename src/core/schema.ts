@@ -59,8 +59,17 @@ export type NewsLayout = (typeof NEWS_LAYOUTS)[number];
 export const POV_MOODS = ["night", "sunset", "neon"] as const;
 export type PovMood = (typeof POV_MOODS)[number];
 
+/**
+ * Renderer choice for the template preview / export.
+ *   "three3d"       — real three.js bright pastel 3D diorama (v4 default for new town scripts)
+ *   "svg"           — classic 2.5D isometric SVG (kept for backward compatibility)
+ *   "roblox-studio" — same 3D preview + one-click Luau export for Roblox Studio (MCP)
+ */
+export const RENDERERS = ["three3d", "svg", "roblox-studio"] as const;
+export type RendererKind = (typeof RENDERERS)[number];
+
 /** Optional voice providers. None of them is required — "none" skips TTS. */
-export const TTS_PROVIDERS = ["edge-tts", "typecast", "elevenlabs", "none"] as const;
+export const TTS_PROVIDERS = ["edge-tts", "typecast", "elevenlabs", "fish-audio", "none"] as const;
 export type TtsProvider = (typeof TTS_PROVIDERS)[number];
 
 /** Scene-level media mix: template render (default) or an optional external cut. */
@@ -297,6 +306,8 @@ export interface ReelScript {
   version: typeof SCHEMA_VERSION;
   /** Registered template id, e.g. "in-this-town" or "ai-news". */
   template: string;
+  /** Optional renderer override. Omitted/"svg" = classic 2.5D, "three3d" = real 3D, "roblox-studio" = 3D preview + Luau export. */
+  renderer?: RendererKind;
   title: string;
   /** Optional output filename hint (kebab-case). */
   slug?: string;
@@ -355,6 +366,7 @@ function isStringArray(value: unknown): value is string[] {
 const TOP_LEVEL_KEYS = new Set([
   "version",
   "template",
+  "renderer",
   "title",
   "slug",
   "aspect",
@@ -448,6 +460,15 @@ export function validateReelScript(input: unknown): ValidationResult {
     err("template", "비어 있지 않은 문자열이어야 합니다.");
   } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(root.template)) {
     err("template", "소문자·숫자·하이픈 슬러그 형식이어야 합니다 (예: in-this-town).");
+  }
+  if (root.renderer !== undefined) {
+    if (typeof root.renderer !== "string" || !RENDERERS.includes(root.renderer as RendererKind)) {
+      err("renderer", `${RENDERERS.join(" | ")} 중 하나여야 합니다.`);
+    } else if (root.renderer === "three3d" || root.renderer === "roblox-studio") {
+      if (root.template !== "in-this-town") {
+        warn("renderer", `"${root.renderer}" 렌더러는 in-this-town 템플릿에서 3D로 동작합니다. 지금 템플릿은 기본 렌더로 표시됩니다.`);
+      }
+    }
   }
   if (!isNonEmptyString(root.title)) {
     err("title", "비어 있지 않은 문자열이어야 합니다.");
@@ -1019,9 +1040,14 @@ export function validateReelScript(input: unknown): ValidationResult {
           err("tts.pitch", "-12 ~ +12(반음) 사이의 숫자여야 합니다.");
         }
       }
-      if (tts.provider === "typecast" || tts.provider === "elevenlabs") {
+      if (tts.provider === "typecast" || tts.provider === "elevenlabs" || tts.provider === "fish-audio") {
         if (!isNonEmptyString(tts.voiceId)) {
-          warn("tts.voiceId", `${String(tts.provider)} 사용 시 voiceId가 필요합니다.`);
+          warn(
+            "tts.voiceId",
+            tts.provider === "fish-audio"
+              ? "fish-audio 사용 시 reference_id(voiceId 또는 FISH_AUDIO_REFERENCE_ID 환경변수)가 필요합니다."
+              : `${String(tts.provider)} 사용 시 voiceId가 필요합니다.`,
+          );
         }
       }
     }

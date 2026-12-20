@@ -7,6 +7,9 @@
  *                Install once:  pip install edge-tts
  *   typecast     PAID, needs TYPECAST_API_KEY. Better Korean acting voices.
  *   elevenlabs   PAID, needs ELEVENLABS_API_KEY.
+ *   fish-audio   PAID, needs FISH_AUDIO_API_KEY (+ optional FISH_AUDIO_REFERENCE_ID).
+ *                "로블록스 톤" 바이럴 릴스 보이스 레시피: Fish Audio – In this town Roblox.
+ *                모델: s3-pro-free ($0 테스트) / s3-pro (300자 한국어 릴스 약 $0.013).
  *   none         Skip TTS entirely.
  *
  * SAFE BY DEFAULT:
@@ -19,6 +22,8 @@
  *   node scripts/generate-tts.mjs --dry-run examples/in-this-town-mayor.json --provider=typecast
  *   node scripts/generate-tts.mjs --execute examples/in-this-town-mayor.json            # edge-tts (free CLI)
  *   TYPECAST_API_KEY=... node scripts/generate-tts.mjs --execute examples/ai-news-sample.json --provider=typecast
+ *   FISH_AUDIO_API_KEY=... FISH_AUDIO_REFERENCE_ID=... node scripts/generate-tts.mjs --execute examples/in-this-town-mayor.json --provider=fish-audio
+ *   node scripts/generate-tts.mjs --provider fish-audio --dry-run examples/in-this-town-mayor.json
  *
  * Provider priority: CLI --provider  >  script.tts.provider  >  "edge-tts".
  * Voice/speed/pitch come from script.tts (overridable with --voice / --speed / --pitch).
@@ -120,6 +125,39 @@ const ADAPTERS = {
       };
     },
   },
+
+  "fish-audio": {
+    label: "Fish Audio (로블록스 톤 · 유료 API)",
+    free: false,
+    requiredEnv: ["FISH_AUDIO_API_KEY"],
+    optionalEnv: ["FISH_AUDIO_REFERENCE_ID"],
+    defaultVoice: "<Fish Audio reference_id — FISH_AUDIO_REFERENCE_ID 또는 --voice>",
+    costNote: "s3-pro-free 모델은 $0 테스트 / s3-pro 는 300자 한국어 릴스 약 $0.013 (레시피: Fish Audio – In this town Roblox)",
+    buildRequest({ text, voiceId, speed, model, outFile }) {
+      const fishModel = model ?? "s3-pro-free";
+      return {
+        kind: "http",
+        method: "POST",
+        url: "https://api.fish.audio/v1/tts",
+        headers: {
+          Authorization: "Bearer $FISH_AUDIO_API_KEY",
+          "Content-Type": "application/json",
+          model: fishModel,
+        },
+        body: {
+          text,
+          reference_id: voiceId,
+          format: "mp3",
+          mp3_bitrate: 128,
+          normalize: true,
+          latency: "normal",
+          model: fishModel,
+          prosody: { speed, volume: 0 },
+        },
+        outFile,
+      };
+    },
+  },
 };
 
 function languageForTypecast(tag) {
@@ -159,7 +197,7 @@ if (positionals.length === 0 || flags.has("help")) {
       "사용법: node scripts/generate-tts.mjs [--dry-run | --execute] <script.json> [옵션]",
       "",
       "옵션:",
-      "  --provider=edge-tts|typecast|elevenlabs|none   (기본: script.tts.provider, 없으면 edge-tts)",
+      "  --provider=edge-tts|typecast|elevenlabs|fish-audio|none   (기본: script.tts.provider, 없으면 edge-tts)",
       "  --voice=<voiceId>     보이스 ID 덮어쓰기",
       "  --speed=<0.5~2>       말하기 속도 덮어쓰기",
       "  --pitch=<-12~12>      피치(반음) 덮어쓰기",
@@ -207,7 +245,12 @@ const slug = slugFor(script, script.template);
 const outPath = options.out
   ? resolve(process.cwd(), options.out)
   : join(REPO_ROOT, "public", "audio", `${slug}-narration.mp3`);
-const voiceId = options.voice ?? script.tts?.voiceId ?? adapter.defaultVoice;
+const scriptVoiceMatchesProvider = (script.tts?.provider ?? "edge-tts") === provider;
+const voiceId =
+  options.voice ??
+  (provider === "fish-audio" && !scriptVoiceMatchesProvider ? undefined : script.tts?.voiceId) ??
+  (provider === "fish-audio" ? process.env.FISH_AUDIO_REFERENCE_ID : undefined) ??
+  adapter.defaultVoice;
 const speed = numberOrUndefined(options.speed) ?? script.tts?.speed ?? 1;
 const pitch = numberOrUndefined(options.pitch) ?? script.tts?.pitch ?? 0;
 const model = options.model ?? script.tts?.model;
@@ -267,11 +310,16 @@ const url = new URL(request.url);
 for (const [key, value] of Object.entries(request.query ?? {})) {
   url.searchParams.set(key, String(value));
 }
-const headers = { ...request.headers };
-for (const [key, value] of Object.entries(headers)) {
-  if (typeof value === "string" && value.startsWith("$")) {
-    headers[key] = apiKey;
-  }
+const headers = {};
+for (const [key, value] of Object.entries(request.headers)) {
+  // Replace $ENV_NAME placeholders anywhere in a header value (e.g. "Bearer $FISH_AUDIO_API_KEY").
+  headers[key] =
+    typeof value === "string"
+      ? value.replace(/\$([A-Z0-9_]+)/g, (match, name) => {
+          if (name === envName) return apiKey;
+          return process.env[name] ?? match;
+        })
+      : value;
 }
 
 console.log(`▶ ${adapter.label} 호출 중... (${adapter.costNote})`);
@@ -302,6 +350,12 @@ function printDryRun() {
   if (adapter.requiredEnv.length > 0) {
     console.log(
       `필요 env   : ${env.map((item) => `${item.name}(${item.set ? "설정됨" : "미설정"})`).join(", ")}`,
+    );
+  }
+  if (adapter.optionalEnv && adapter.optionalEnv.length > 0) {
+    const optional = envStatus(adapter.optionalEnv);
+    console.log(
+      `선택 env   : ${optional.map((item) => `${item.name}(${item.set ? "설정됨" : "미설정"})`).join(", ")}`,
     );
   }
   console.log(`보이스     : ${voiceId}`);

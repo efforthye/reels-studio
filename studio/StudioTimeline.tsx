@@ -31,6 +31,7 @@ const PROVIDER_LABEL: Record<TtsProvider, string> = {
   "edge-tts": "edge-tts 무료",
   typecast: "Typecast 유료",
   elevenlabs: "ElevenLabs 유료",
+  "fish-audio": "Fish Audio",
   none: "TTS 없음",
 };
 
@@ -38,6 +39,7 @@ const PROVIDER_CLASS: Record<TtsProvider, string> = {
   "edge-tts": "badge-free",
   typecast: "badge-paid",
   elevenlabs: "badge-paid",
+  "fish-audio": "badge-paid",
   none: "badge-muted",
 };
 
@@ -130,14 +132,14 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
     const fx: Block[] = [];
 
     const fxName = (kind: string) => {
-      if (kind === "pov") return "desk · neon";
-      if (kind === "news") return "kinetic · grid";
-      return "avatar · props";
+      if (kind === "pov") return "책상룸 · 네온";
+      if (kind === "news") return "카드 · 그리드";
+      return "캐릭터 · 소품";
     };
 
     video.push({
       id: "hook",
-      label: "HOOK",
+      label: "인트로",
       startFrame: timeline.hook.startFrame,
       endFrame: timeline.hook.endFrame,
       color: "#7a5cff",
@@ -177,7 +179,7 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
 
     video.push({
       id: "cta",
-      label: "CTA",
+      label: "엔딩",
       startFrame: timeline.cta.startFrame,
       endFrame: timeline.cta.endFrame,
       color: "#a855f7",
@@ -186,7 +188,7 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
     });
     fx.push({
       id: "cta-fx",
-      label: "CTA overlay",
+      label: "엔딩 효과",
       startFrame: timeline.cta.startFrame,
       endFrame: timeline.cta.endFrame,
       color: "#10b981",
@@ -266,7 +268,7 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
       ? [
           {
             id: "bgm",
-            label: `BGM · ${bgm.src}`,
+            label: `배경음악 · ${bgm.src}`,
             startFrame: 0,
             endFrame: total,
             color: "#3b82f6",
@@ -324,7 +326,7 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
           </div>
         ) : isBgm ? (
           <div className="tl-tts-inner">
-            <span className="tl-clip-label">BGM · {truncate(block.label.replace(/^BGM · /, ""), 22)}</span>
+            <span className="tl-clip-label">배경음악 · {truncate(block.label.replace(/^배경음악 · /, ""), 22)}</span>
             <Waveform seed={block.seed ?? 7} bars={block.bars ?? 64} className="waveform-bgm" />
           </div>
         ) : isCaption ? (
@@ -348,11 +350,11 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
       <div className="tl-head">
         <div className="tl-head-left">
           <span className="tl-head-dot" style={{ background: accent, boxShadow: `0 0 10px ${accent}` }} />
-          <span className="tl-head-title">MULTI-TRACK TIMELINE</span>
-          <span className="tl-chip">5 TRACKS · {total}F</span>
+          <span className="tl-head-title">타임라인</span>
+          <span className="tl-chip">5개 트랙 · {total}F</span>
         </div>
         <div className="tl-head-right">
-          <span className="tl-filename">{script.slug ?? script.template}.reel</span>
+          <span className="tl-filename">{script.slug ?? script.template}</span>
           <span className="tl-timecode" style={{ color: accent, borderColor: `${accent}66`, background: `${accent}1f` }}>
             {formatTimecode(frame, fps)}
           </span>
@@ -364,7 +366,7 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
         onPointerDown={handleBodyPointerDown}
       >
         <div className="tl-ruler-row">
-          <div className="tl-label tl-ruler-label">TIME</div>
+          <div className="tl-label tl-ruler-label">시간</div>
           <div className="tl-ruler">
             {Array.from({ length: Math.floor(totalSeconds) + 1 }, (_, second) => (
               <span
@@ -383,24 +385,24 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
 
         <div className="tl-row">
           <div className="tl-label">
-            <span className="tl-row-name"><i className="dot" style={{ background: "#7a5cff" }} />VIDEO / SCENES</span>
-            <span className="tl-row-sub">{timeline.scenes.length} scenes + hook + CTA</span>
+            <span className="tl-row-name"><i className="dot" style={{ background: "#7a5cff" }} />장면</span>
+            <span className="tl-row-sub">장면 {timeline.scenes.length}개 + 인트로 + 엔딩</span>
           </div>
           <div className="tl-lane tl-lane-video">{videoBlocks.map(renderBlock)}</div>
         </div>
 
         <div className="tl-row">
           <div className="tl-label">
-            <span className="tl-row-name"><i className="dot" style={{ background: "#10b981" }} />AVATAR / FX</span>
-            <span className="tl-row-sub">avatar · props · neon</span>
+            <span className="tl-row-name"><i className="dot" style={{ background: "#10b981" }} />캐릭터·효과</span>
+            <span className="tl-row-sub">캐릭터 · 소품 · 조명</span>
           </div>
           <div className="tl-lane tl-lane-fx">{fxBlocks.map(renderBlock)}</div>
         </div>
 
         <div className="tl-row">
           <div className="tl-label">
-            <span className="tl-row-name"><i className="dot" style={{ background: "#f59e0b" }} />CAPTIONS</span>
-            <span className="tl-row-sub">{captionBlocks.length} cues · auto timing</span>
+            <span className="tl-row-name"><i className="dot" style={{ background: "#f59e0b" }} />자막</span>
+            <span className="tl-row-sub">{captionBlocks.length}개 · 자동 타이밍</span>
           </div>
           <div className="tl-lane tl-lane-captions">
             {captionBlocks.map(renderBlock)}
@@ -410,28 +412,28 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
 
         <div className="tl-row">
           <div className="tl-label">
-            <span className="tl-row-name"><i className="dot" style={{ background: "#ff5d8f" }} />TTS VOICE</span>
+            <span className="tl-row-name"><i className="dot" style={{ background: "#ff5d8f" }} />목소리</span>
             <span className="tl-row-sub">
               <span className={`badge ${PROVIDER_CLASS[ttsProvider]}`}>{PROVIDER_LABEL[ttsProvider]}</span>
             </span>
           </div>
           <div className="tl-lane tl-lane-tts">
             {ttsBlocks.map(renderBlock)}
-            {ttsBlocks.length === 0 ? <span className="tl-empty">TTS 꺼짐 (provider: none)</span> : null}
+            {ttsBlocks.length === 0 ? <span className="tl-empty">목소리 꺼짐</span> : null}
           </div>
         </div>
 
         <div className="tl-row">
           <div className="tl-label">
-            <span className="tl-row-name"><i className="dot" style={{ background: "#3b82f6" }} />BGM</span>
+            <span className="tl-row-name"><i className="dot" style={{ background: "#3b82f6" }} />배경음악</span>
             <span className="tl-row-sub">
               {script.audio?.bgm
-                ? `${script.audio.bgm.loop === false ? "1회" : "loop"} · ${script.audio.bgm.volumeDb ?? 0}dB`
-                : "bgm 없음"}
+                ? `${script.audio.bgm.loop === false ? "1회 재생" : "반복 재생"} · ${script.audio.bgm.volumeDb ?? 0}dB`
+                : "배경음악 없음"}
             </span>
           </div>
           <div className="tl-lane tl-lane-bgm">
-            {bgmBlock ? renderBlock(bgmBlock) : <span className="tl-empty">BGM 트랙 비어 있음 — script.audio.bgm 추가</span>}
+            {bgmBlock ? renderBlock(bgmBlock) : <span className="tl-empty">배경음악이 비어 있어요 — 대본 코드의 audio.bgm에 추가</span>}
           </div>
         </div>
 
@@ -446,9 +448,9 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
       <div className="tl-foot">
         <span>현재 {formatSeconds(frame, fps)} / {formatSeconds(total, fps)}</span>
         <span>·</span>
-        <span>frame {frame} / {total - 1}</span>
+        <span>프레임 {frame} / {total - 1}</span>
         <span>·</span>
-        <span>{timeline.fps} fps</span>
+        <span>초당 {timeline.fps}장</span>
         <span className="tl-foot-hint">타임라인을 클릭하거나 드래그해서 원하는 프레임으로 이동</span>
       </div>
     </div>

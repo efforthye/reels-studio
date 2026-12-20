@@ -187,6 +187,7 @@ OUTPUT CONTRACT (hard rules):
 - slug: lowercase ascii kebab-case (e.g. "in-this-town-gym-mayor")
 - hook: { "text", "highlight", "subtext", "durationInFrames" } — "highlight" MUST be an exact substring of "text".
 - scenes: 5 scenes; every scene has a unique "id", "kind", "durationInFrames", "caption", "narration".
+- renderer: "three3d" (real bright pastel 3D diorama; "roblox-studio" also previews in 3D and exports Luau)
 - cta: { "text", "subtext", "durationInFrames" }
 - narration: { "text", "language": "ko-KR", "cues": [{ "sceneId", "text" }] } — one cue per scene; the hook line plus every cue forms "text".
 - tts: { "provider": "edge-tts", "voiceId": "ko-KR-SunHiNeural", "speed": 1.05, "pitch": 0 }
@@ -308,7 +309,7 @@ function userPromptFor(topic: string, templateId: GeneratorTemplateId): string {
   "tags": ["pov-studio", "..."]
 }`
         : `{
-  "version": 1, "template": "in-this-town", "title": "이 마을 이장님은 <subject>임", "slug": "in-this-town-...",
+  "version": 1, "template": "in-this-town", "renderer": "three3d", "title": "이 마을 이장님은 <subject>임", "slug": "in-this-town-...",
   "aspect": { "width": 1080, "height": 1920, "fps": 30 },
   "hook": { "text": "이 마을\\n이장님은…", "highlight": "이장님", "subtext": "<subject>임", "durationInFrames": 75 },
   "scenes": [
@@ -795,6 +796,7 @@ function generateTownDraft(topic: string): ReelScript {
   return {
     version: 1,
     template: "in-this-town",
+    renderer: "three3d",
     title: `이 마을 이장님은 ${truncateChars(displaySubject, 22)}임`,
     slug: `in-this-town-${preset?.key ?? "gen"}-${shortHash(topic)}`,
     aspect: { width: 1080, height: 1920, fps: 30 },
