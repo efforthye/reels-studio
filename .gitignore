@@ -4,6 +4,7 @@ node_modules/
 # build / render outputs
 out/
 dist/
+studio-dist/
 build/
 .remotion/
 

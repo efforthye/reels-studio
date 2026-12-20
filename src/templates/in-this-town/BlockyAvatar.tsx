@@ -135,6 +135,58 @@ export const BlockyAvatar: React.FC<BlockyAvatarProps> = ({
               <rect x={-16} y={-346} width={32} height={14} rx={4} fill="rgba(255,255,255,0.35)" />
             </g>
           ) : null}
+          {hat === "cat" ? (
+            <g>
+              {/* pointy cat ears */}
+              <polygon
+                points="-62,-324 -60,-394 -6,-338"
+                fill={skin}
+                stroke={stroke(skin)}
+                strokeWidth={5}
+                strokeLinejoin="round"
+              />
+              <polygon
+                points="62,-324 60,-394 6,-338"
+                fill={skin}
+                stroke={stroke(skin)}
+                strokeWidth={5}
+                strokeLinejoin="round"
+              />
+              <polygon points="-52,-338 -51,-372 -23,-342" fill="#ffb3c7" />
+              <polygon points="52,-338 51,-372 23,-342" fill="#ffb3c7" />
+              {/* tiny mayor crown between the ears */}
+              <polygon
+                points="-30,-330 -30,-366 -15,-351 0,-376 15,-351 30,-366 30,-330"
+                fill="#ffd447"
+                stroke="#c99a1e"
+                strokeWidth={4}
+                strokeLinejoin="round"
+              />
+              <circle cx={0} cy={-349} r={6} fill="#ff5d8f" stroke="#c2255c" strokeWidth={2.5} />
+              {/* whiskers + nose */}
+              <path
+                d="M -12 -250 L -50 -242 M -12 -242 L -48 -228"
+                stroke="#1b1b2f"
+                strokeWidth={4}
+                strokeLinecap="round"
+                opacity={0.55}
+              />
+              <path
+                d="M 12 -250 L 50 -242 M 12 -242 L 48 -228"
+                stroke="#1b1b2f"
+                strokeWidth={4}
+                strokeLinecap="round"
+                opacity={0.55}
+              />
+              <polygon
+                points="-9,-268 9,-268 0,-257"
+                fill="#ff8fa3"
+                stroke="#d6336c"
+                strokeWidth={2.5}
+                strokeLinejoin="round"
+              />
+            </g>
+          ) : null}
         </g>
       </g>
     </g>

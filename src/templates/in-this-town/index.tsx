@@ -15,7 +15,7 @@ import type {
   TownScene,
   TownSpeech,
 } from "../../core/schema";
-import { isTownScene } from "../../core/schema";
+import { isNewsScene, isTownScene } from "../../core/schema";
 import { resolveCaptions } from "../../core/captions";
 import { buildTimeline, locateFrame } from "../../core/timeline";
 import { CaptionBar } from "../../core/components/CaptionBar";
@@ -57,7 +57,9 @@ function toTownScene(scene: Scene | undefined): TownScene {
     return { id: "fallback", kind: "town", durationInFrames: 90 };
   }
   if (isTownScene(scene)) return scene;
-  const headline = scene.headline.replace(/\n/g, " ").trim();
+  const headline = isNewsScene(scene)
+    ? scene.headline.replace(/\n/g, " ").trim()
+    : (scene.povText ?? scene.caption ?? scene.id).replace(/\n/g, " ").trim();
   return {
     id: scene.id,
     kind: "town",

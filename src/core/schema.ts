@@ -46,7 +46,7 @@ export type CharacterRole = (typeof CHARACTER_ROLES)[number];
 export const CHARACTER_ACTIONS = ["idle", "wave", "jump", "talk", "cheer"] as const;
 export type CharacterAction = (typeof CHARACTER_ACTIONS)[number];
 
-export const HATS = ["none", "crown", "cap"] as const;
+export const HATS = ["none", "crown", "cap", "cat"] as const;
 export type HatKind = (typeof HATS)[number];
 
 export const TOWN_PROPS = ["sparkle", "bread", "heart", "note", "coin"] as const;
@@ -54,6 +54,10 @@ export type TownProp = (typeof TOWN_PROPS)[number];
 
 export const NEWS_LAYOUTS = ["hero", "list", "stat", "quote"] as const;
 export type NewsLayout = (typeof NEWS_LAYOUTS)[number];
+
+/** Desk-room lighting moods for the `pov-studio` template. */
+export const POV_MOODS = ["night", "sunset", "neon"] as const;
+export type PovMood = (typeof POV_MOODS)[number];
 
 /** Optional voice providers. None of them is required — "none" skips TTS. */
 export const TTS_PROVIDERS = ["edge-tts", "typecast", "elevenlabs", "none"] as const;
@@ -175,7 +179,7 @@ export interface SceneClip {
 
 export interface BaseScene {
   id: string;
-  kind: "town" | "news";
+  kind: "town" | "news" | "pov";
   durationInFrames: number;
   /** Short subtitle shown by CaptionBar. Also used for auto-captions. */
   caption?: string;
@@ -258,7 +262,36 @@ export interface NewsScene extends BaseScene {
   layout?: NewsLayout;
 }
 
-export type Scene = TownScene | NewsScene;
+export interface PovAvatarStyle {
+  /** Hoodie color (HEX). */
+  hoodie?: string;
+  /** Hair color (HEX). */
+  hair?: string;
+  /** Skin color (HEX). */
+  skin?: string;
+  /** Draw chunky glasses. */
+  glasses?: boolean;
+}
+
+export interface PovScene extends BaseScene {
+  kind: "pov";
+  /** Big center POV overlay text (supports \n line breaks). */
+  povText?: string;
+  /** Substring of `povText` emphasized with the accent color. */
+  povHighlight?: string;
+  /** Small chip below the POV text. */
+  povSubtext?: string;
+  /** Comment-funnel CTA pill, e.g. "댓글 'STUDIO' 남기면 세팅 공유". */
+  ctaPill?: string;
+  /** Desk-room lighting mood. Default "night". */
+  mood?: PovMood;
+  /** Accent color for highlights and floating neon blocks (HEX). */
+  accent?: string;
+  /** Blocky desk avatar customization. */
+  avatar?: PovAvatarStyle;
+}
+
+export type Scene = TownScene | NewsScene | PovScene;
 
 export interface ReelScript {
   version: typeof SCHEMA_VERSION;
@@ -369,6 +402,17 @@ const NEWS_SCENE_KEYS = new Set([
   "stat",
   "accent",
   "layout",
+]);
+
+const POV_SCENE_KEYS = new Set([
+  ...SCENE_BASE_KEYS,
+  "povText",
+  "povHighlight",
+  "povSubtext",
+  "ctaPill",
+  "mood",
+  "accent",
+  "avatar",
 ]);
 
 export function validateReelScript(input: unknown): ValidationResult {
@@ -736,8 +780,52 @@ export function validateReelScript(input: unknown): ValidationResult {
         ) {
           err(`${path}.layout`, `${NEWS_LAYOUTS.join(" | ")} 중 하나여야 합니다.`);
         }
+      } else if (scene.kind === "pov") {
+        for (const key of Object.keys(scene)) {
+          if (!POV_SCENE_KEYS.has(key)) {
+            warn(`${path}.${key}`, "pov 장면에 없는 필드입니다 (무시됩니다).");
+          }
+        }
+        for (const key of ["povText", "povSubtext", "ctaPill"] as const) {
+          if (scene[key] !== undefined && typeof scene[key] !== "string") {
+            err(`${path}.${key}`, "문자열이어야 합니다.");
+          }
+        }
+        if (scene.povHighlight !== undefined) {
+          if (!isNonEmptyString(scene.povHighlight)) {
+            err(`${path}.povHighlight`, "비어 있지 않은 문자열이어야 합니다.");
+          } else if (
+            isNonEmptyString(scene.povText) &&
+            !scene.povText.includes(scene.povHighlight)
+          ) {
+            warn(`${path}.povHighlight`, "povText 안에 포함되지 않은 문자열입니다.");
+          }
+        }
+        if (
+          scene.mood !== undefined &&
+          (typeof scene.mood !== "string" || !POV_MOODS.includes(scene.mood as PovMood))
+        ) {
+          err(`${path}.mood`, `${POV_MOODS.join(" | ")} 중 하나여야 합니다.`);
+        }
+        if (scene.accent !== undefined && !isHexColor(scene.accent)) {
+          err(`${path}.accent`, "HEX 색상(#rrggbb)이어야 합니다.");
+        }
+        if (scene.avatar !== undefined) {
+          if (!isRecord(scene.avatar)) {
+            err(`${path}.avatar`, "객체여야 합니다.");
+          } else {
+            for (const key of ["hoodie", "hair", "skin"] as const) {
+              if (scene.avatar[key] !== undefined && !isHexColor(scene.avatar[key])) {
+                err(`${path}.avatar.${key}`, "HEX 색상(#rrggbb)이어야 합니다.");
+              }
+            }
+            if (scene.avatar.glasses !== undefined && typeof scene.avatar.glasses !== "boolean") {
+              err(`${path}.avatar.glasses`, "boolean이어야 합니다.");
+            }
+          }
+        }
       } else {
-        err(`${path}.kind`, '"town" 또는 "news"여야 합니다.');
+        err(`${path}.kind`, '"town" 또는 "news" 또는 "pov"여야 합니다.');
       }
     });
   }
@@ -961,4 +1049,8 @@ export function isTownScene(scene: Scene): scene is TownScene {
 
 export function isNewsScene(scene: Scene): scene is NewsScene {
   return scene.kind === "news";
+}
+
+export function isPovScene(scene: Scene): scene is PovScene {
+  return scene.kind === "pov";
 }

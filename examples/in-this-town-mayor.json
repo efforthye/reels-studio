@@ -1,13 +1,13 @@
 {
   "version": 1,
   "template": "in-this-town",
-  "title": "이 마을 이장님은 누구게요?",
+  "title": "이 마을 이장님은 우리 집 고양이임",
   "slug": "in-this-town-mayor",
   "aspect": { "width": 1080, "height": 1920, "fps": 30 },
   "hook": {
-    "text": "이 마을\n이장님은~",
+    "text": "이 마을\n이장님은…",
     "highlight": "이장님",
-    "subtext": "누구게요?",
+    "subtext": "우리 집 고양이임",
     "durationInFrames": 75
   },
   "scenes": [
@@ -15,84 +15,165 @@
       "id": "arrive",
       "kind": "town",
       "durationInFrames": 105,
-      "caption": "새 이장님이 마을에 도착했어요!",
+      "caption": "이 마을에서는 이장님이 우리 집 고양이임.",
+      "narration": "이 마을에서는 이장님이 우리 집 고양이임.",
       "location": "햇살 마을",
       "timeOfDay": "day",
       "weather": "clear",
-      "focus": "wide",
+      "focus": "plaza",
       "props": ["sparkle"],
-      "speech": { "speaker": "이장님", "text": "안녕하세요, 새 이장님입니다!" }
+      "characters": [
+        {
+          "id": "mayor",
+          "role": "mayor",
+          "x": 7.2,
+          "y": 7.6,
+          "action": "talk",
+          "hat": "cat",
+          "shirt": "#5c7cfa",
+          "skin": "#ffb86b",
+          "pants": "#c9772e"
+        },
+        { "id": "v1", "role": "villager", "x": 5.4, "y": 7.4, "action": "cheer", "shirt": "#ff6b9a" },
+        { "id": "v2", "role": "villager", "x": 8.9, "y": 6.6, "action": "idle", "shirt": "#51cf66", "flip": true },
+        { "id": "kid", "role": "kid", "x": 6.4, "y": 8.4, "action": "wave", "shirt": "#ffd447" }
+      ],
+      "speech": { "speaker": "이장님(고양이)", "text": "안녕. 이 동네 이장은 나다. 냥." }
     },
     {
-      "id": "bakery",
+      "id": "wake",
       "kind": "town",
       "durationInFrames": 105,
-      "caption": "이장님이 제일 좋아하는 건 바로…",
+      "caption": "새벽 다섯 시가 되면 전 주민이 강제 기상함.",
+      "narration": "새벽 다섯 시가 되면, 전 주민이 강제 기상함.",
+      "location": "햇살 마을",
+      "timeOfDay": "night",
+      "weather": "clear",
+      "focus": "wide",
+      "props": ["note"],
+      "characters": [
+        {
+          "id": "mayor",
+          "role": "mayor",
+          "x": 8.5,
+          "y": 8.3,
+          "action": "talk",
+          "hat": "cat",
+          "shirt": "#5c7cfa",
+          "skin": "#ffb86b",
+          "pants": "#c9772e"
+        },
+        { "id": "v1", "role": "villager", "x": 5.2, "y": 8.6, "action": "idle", "shirt": "#ff6b9a" },
+        { "id": "v2", "role": "villager", "x": 6.8, "y": 9.4, "action": "idle", "shirt": "#51cf66", "flip": true },
+        { "id": "kid", "role": "kid", "x": 9.9, "y": 7.0, "action": "idle", "shirt": "#ffd447" }
+      ],
+      "speech": { "speaker": "주민", "text": "또 다섯 시야… 다들 일어나…" }
+    },
+    {
+      "id": "kitchen",
+      "kind": "town",
+      "durationInFrames": 105,
+      "caption": "비닐봉지 소리만 나면 동네가 부엌으로 집합함.",
+      "narration": "비닐봉지 소리만 나면, 동네가 부엌으로 집합함.",
       "location": "햇살 마을",
       "timeOfDay": "day",
+      "weather": "clear",
       "focus": "bakery",
       "props": ["bread", "sparkle"],
-      "speech": { "speaker": "이장님", "text": "빵 냄새가 최고예요!" }
+      "characters": [
+        {
+          "id": "mayor",
+          "role": "mayor",
+          "x": 3.4,
+          "y": 5.9,
+          "action": "talk",
+          "hat": "cat",
+          "shirt": "#5c7cfa",
+          "skin": "#ffb86b",
+          "pants": "#c9772e"
+        },
+        { "id": "v1", "role": "villager", "x": 2.2, "y": 5.6, "action": "cheer", "shirt": "#ff6b9a" },
+        { "id": "v2", "role": "villager", "x": 4.9, "y": 5.3, "action": "cheer", "shirt": "#51cf66" },
+        { "id": "kid", "role": "kid", "x": 3.9, "y": 6.5, "action": "jump", "shirt": "#ffd447" }
+      ],
+      "speech": { "speaker": "주민", "text": "봉지 소리 났어! 다들 부엌으로!" }
     },
     {
-      "id": "speech",
+      "id": "box",
       "kind": "town",
       "durationInFrames": 105,
-      "caption": "매일 마을 회관 앞에서 연설해요",
+      "caption": "택배 상자만 보이면 일단 자기 자리라고 주장함.",
+      "narration": "택배 상자만 보이면, 일단 자기 자리라고 주장함.",
       "location": "햇살 마을",
       "timeOfDay": "sunset",
-      "focus": "hall",
-      "props": ["note"],
-      "speech": { "speaker": "이장님", "text": "여러분, 오늘도 화이팅!" }
+      "weather": "clear",
+      "focus": "wide",
+      "props": ["coin"],
+      "characters": [
+        {
+          "id": "mayor",
+          "role": "mayor",
+          "x": 8.3,
+          "y": 6.9,
+          "action": "talk",
+          "hat": "cat",
+          "shirt": "#5c7cfa",
+          "skin": "#ffb86b",
+          "pants": "#c9772e",
+          "flip": true
+        },
+        { "id": "v1", "role": "villager", "x": 6.8, "y": 7.4, "action": "idle", "shirt": "#ff6b9a" },
+        { "id": "v2", "role": "villager", "x": 9.3, "y": 8.1, "action": "idle", "shirt": "#51cf66" },
+        { "id": "kid", "role": "kid", "x": 7.6, "y": 8.6, "action": "idle", "shirt": "#ffd447" }
+      ],
+      "speech": { "speaker": "이장님(고양이)", "text": "그 상자 내 자리다. 냥." }
     },
     {
-      "id": "reveal",
+      "id": "twist",
       "kind": "town",
       "durationInFrames": 120,
-      "caption": "이 마을 이장님은… 바로 저예요!",
+      "caption": "근데 이장님은 다시 잠. 결국 1년째 해맑음.",
+      "narration": "근데 이장님은 다시 잠. 결국 일 년째 해맑음.",
       "location": "햇살 마을",
       "timeOfDay": "sunset",
+      "weather": "clear",
       "focus": "plaza",
       "props": ["heart", "sparkle"],
       "characters": [
-        { "role": "mayor", "x": 7.2, "y": 7.6, "action": "jump", "hat": "crown", "shirt": "#3d7bfd" },
-        { "role": "villager", "x": 5.9, "y": 7.9, "action": "cheer", "shirt": "#ff6b9a" },
-        { "role": "villager", "x": 8.5, "y": 7.0, "action": "cheer", "shirt": "#ff9f43" },
-        { "role": "kid", "x": 6.6, "y": 8.5, "action": "cheer", "shirt": "#51cf66" }
-      ]
+        {
+          "id": "mayor",
+          "role": "mayor",
+          "x": 7.2,
+          "y": 7.6,
+          "action": "idle",
+          "hat": "cat",
+          "shirt": "#5c7cfa",
+          "skin": "#ffb86b",
+          "pants": "#c9772e"
+        },
+        { "id": "v1", "role": "villager", "x": 5.4, "y": 7.4, "action": "cheer", "shirt": "#ff6b9a" },
+        { "id": "v2", "role": "villager", "x": 8.9, "y": 6.6, "action": "cheer", "shirt": "#51cf66" },
+        { "id": "kid", "role": "kid", "x": 6.4, "y": 8.4, "action": "cheer", "shirt": "#ffd447" }
+      ],
+      "speech": { "speaker": "이장님(고양이)", "text": "냥… (꿀잠)" }
     }
   ],
   "cta": {
-    "text": "팔로우하고\n다음 마을 이야기 보기",
-    "subtext": "매주 새 에피소드가 올라와요",
+    "text": "팔로우하고\n이장님 근황 보기",
+    "subtext": "우리 집 고양이의 마을 통치기",
     "durationInFrames": 90
   },
   "narration": {
-    "text": "이 마을 이장님은~ 누구게요? 새 이장님이 마을에 도착했어요! 이장님이 제일 좋아하는 건 바로… 빵! 매일 마을 회관 앞에서 연설해요. 이 마을 이장님은… 바로 저예요!",
+    "text": "이 마을 이장님은… 우리 집 고양이임. 이 마을에서는 이장님이 우리 집 고양이임. 새벽 다섯 시가 되면, 전 주민이 강제 기상함. 비닐봉지 소리만 나면, 동네가 부엌으로 집합함. 택배 상자만 보이면, 일단 자기 자리라고 주장함. 근데 이장님은 다시 잠. 결국 일 년째 해맑음.",
     "language": "ko-KR",
     "cues": [
-      { "sceneId": "arrive", "text": "새 이장님이 마을에 도착했어요!" },
-      { "sceneId": "bakery", "text": "이장님이 제일 좋아하는 건 바로 빵이에요!" },
-      { "sceneId": "speech", "text": "매일 마을 회관 앞에서 연설해요." },
-      { "sceneId": "reveal", "text": "이 마을 이장님은 바로 저예요!" }
+      { "sceneId": "arrive", "text": "이 마을에서는 이장님이 우리 집 고양이임." },
+      { "sceneId": "wake", "text": "새벽 다섯 시가 되면, 전 주민이 강제 기상함." },
+      { "sceneId": "kitchen", "text": "비닐봉지 소리만 나면, 동네가 부엌으로 집합함." },
+      { "sceneId": "box", "text": "택배 상자만 보이면, 일단 자기 자리라고 주장함." },
+      { "sceneId": "twist", "text": "근데 이장님은 다시 잠. 결국 일 년째 해맑음." }
     ]
   },
-  "captions": [
-    {
-      "text": "새 이장님이 마을에 도착했어요!",
-      "startMs": 2500,
-      "endMs": 6000,
-      "words": [
-        { "text": "새", "startMs": 2500, "endMs": 2900 },
-        { "text": "이장님이", "startMs": 2900, "endMs": 3800 },
-        { "text": "마을에", "startMs": 3800, "endMs": 4600 },
-        { "text": "도착했어요!", "startMs": 4600, "endMs": 6000 }
-      ]
-    },
-    { "text": "이장님이 제일 좋아하는 건 바로…", "startMs": 6000, "endMs": 9500 },
-    { "text": "매일 마을 회관 앞에서 연설해요", "startMs": 9500, "endMs": 13000 },
-    { "text": "이 마을 이장님은… 바로 저예요!", "startMs": 13000, "endMs": 17000 }
-  ],
   "audio": {
     "bgm": {
       "src": "audio/bgm-town-loop.mp3",
@@ -103,7 +184,7 @@
     "sfx": [
       { "name": "pop", "atFrame": 0, "volumeDb": -8 },
       { "name": "sparkle", "atFrame": 75, "volumeDb": -10 },
-      { "name": "boing", "atFrame": 465, "volumeDb": -8 }
+      { "name": "boing", "atFrame": 585, "volumeDb": -8 }
     ]
   },
   "tts": {
@@ -112,5 +193,5 @@
     "speed": 1.05,
     "pitch": 0
   },
-  "tags": ["roblox", "blocky", "in-this-town", "reels-template"]
+  "tags": ["in-this-town", "cat-mayor", "korean-meme", "reels-template"]
 }

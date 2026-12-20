@@ -2,7 +2,7 @@
   "name": "reels-studio",
   "version": "0.1.0",
   "private": true,
-  "description": "Modular 9:16 vertical Instagram Reels generator built with Remotion + TypeScript. Template-driven, script-validated, Trial-Reels-ready.",
+  "description": "Modular 9:16 vertical Instagram Reels generator built with Remotion + TypeScript. Template-driven, script-validated, real-time studio UI, Trial-Reels-ready.",
   "license": "MIT",
   "type": "module",
   "main": "src/index.ts",
@@ -11,10 +11,13 @@
   },
   "scripts": {
     "dev": "remotion studio src/index.ts",
+    "studio": "vite --config studio/vite.config.ts",
+    "preview:studio": "vite preview --config studio/vite.config.ts",
+    "build:studio": "vite build --config studio/vite.config.ts",
     "compositions": "remotion compositions src/index.ts",
     "render": "node scripts/render.mjs",
     "still": "node scripts/render.mjs --still",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc --noEmit && tsc -p studio/tsconfig.json --noEmit",
     "validate": "node scripts/validate-script.mjs examples",
     "tts": "node scripts/generate-tts.mjs",
     "clip": "node scripts/generate-clip.mjs",
@@ -22,6 +25,7 @@
   },
   "dependencies": {
     "@remotion/cli": "4.0.550",
+    "@remotion/player": "4.0.550",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.550"
@@ -30,6 +34,8 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "typescript": "5.9.3"
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "5.9.3",
+    "vite": "^8.4.4"
   }
 }

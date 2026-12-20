@@ -1,10 +1,12 @@
 import type { ReelScript } from "../core/schema";
 import inThisTownExample from "../../examples/in-this-town-mayor.json";
 import aiNewsExample from "../../examples/ai-news-sample.json";
+import povStudioExample from "../../examples/pov-studio-sample.json";
 import { COMPOSITION_IDS } from "./ids";
 import type { TemplateDefinition } from "./types";
 import { InThisTown, calculateInThisTownMetadata } from "./in-this-town";
 import { AiNews, calculateAiNewsMetadata } from "./ai-news";
+import { PovStudio, calculatePovStudioMetadata } from "./pov-studio";
 
 /**
  * Plugin registry — the single place where templates are wired into Remotion.
@@ -37,6 +39,17 @@ export const TEMPLATES: TemplateDefinition[] = [
     component: AiNews,
     calculateMetadata: calculateAiNewsMetadata,
     defaultScript: aiNewsExample as unknown as ReelScript,
+  },
+  {
+    id: "pov-studio",
+    compositionId: COMPOSITION_IDS["pov-studio"],
+    displayName: "POV Studio (블록 책상룸 + NLE 에디터)",
+    description:
+      "블록 아바타가 책상에 앉은 코지 방 장면을 다크 NLE 멀티트랙 에디터 배경 안에 담고, 중앙 POV 오버레이 문구와 댓글 유도 CTA 필을 올리는 9:16 템플릿.",
+    examplePath: "examples/pov-studio-sample.json",
+    component: PovStudio,
+    calculateMetadata: calculatePovStudioMetadata,
+    defaultScript: povStudioExample as unknown as ReelScript,
   },
 ];
 

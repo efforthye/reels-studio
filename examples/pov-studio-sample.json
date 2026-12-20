@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "template": "pov-studio",
+  "title": "POV: AI로 '이 마을 이장님' 릴스 만들고 아무것도 안 함",
+  "slug": "pov-studio-sample",
+  "aspect": { "width": 1080, "height": 1920, "fps": 30 },
+  "hook": {
+    "text": "POV: AI로\n'이 마을 이장님' 릴스 만들고\n아무것도 안 함",
+    "highlight": "'이 마을 이장님'",
+    "subtext": "책상엔 나, 일은 AI가",
+    "durationInFrames": 75
+  },
+  "scenes": [
+    {
+      "id": "desk",
+      "kind": "pov",
+      "durationInFrames": 90,
+      "caption": "일단 책상에 앉았음. 나머지는 AI가 함.",
+      "narration": "일단 책상에 앉았음. 나머지는 AI가 함.",
+      "povText": "POV: AI로\n'이 마을 이장님' 릴스 만들고\n아무것도 안 함",
+      "povHighlight": "'이 마을 이장님'",
+      "povSubtext": "책상엔 나, 일은 AI가",
+      "ctaPill": "댓글 'STUDIO' 남기면 세팅 공유",
+      "mood": "night",
+      "accent": "#5ee7ff",
+      "avatar": { "hoodie": "#6d5efc", "hair": "#241b3a", "skin": "#ffd9b3", "glasses": true }
+    },
+    {
+      "id": "script",
+      "kind": "pov",
+      "durationInFrames": 105,
+      "caption": "스크립트는 JSON 한 장이면 끝.",
+      "narration": "스크립트는 JSON 한 장이면 끝.",
+      "povText": "스크립트는\nJSON 한 장이면 끝",
+      "povHighlight": "JSON 한 장",
+      "povSubtext": "템플릿 3종 · 자막 · TTS까지 한 문서",
+      "ctaPill": "댓글 'STUDIO' 남기면 세팅 공유",
+      "mood": "neon",
+      "accent": "#b48cff",
+      "avatar": { "hoodie": "#6d5efc", "hair": "#241b3a", "skin": "#ffd9b3", "glasses": true }
+    },
+    {
+      "id": "render",
+      "kind": "pov",
+      "durationInFrames": 105,
+      "caption": "렌더 버튼 누르고 유튜브 보러 감.",
+      "narration": "렌더 버튼 누르고 유튜브 보러 감.",
+      "povText": "렌더 버튼 누르고\n유튜브 보러 감",
+      "povHighlight": "유튜브",
+      "povSubtext": "remotion render → MP4",
+      "ctaPill": "댓글 'STUDIO' 남기면 세팅 공유",
+      "mood": "sunset",
+      "accent": "#ff8a6b",
+      "avatar": { "hoodie": "#6d5efc", "hair": "#241b3a", "skin": "#ffd9b3", "glasses": true }
+    },
+    {
+      "id": "upload",
+      "kind": "pov",
+      "durationInFrames": 105,
+      "caption": "다시 보니 조회수만 늘어 있음.",
+      "narration": "다시 보니 조회수만 늘어 있음.",
+      "povText": "다시 보니\n조회수만 늘어 있음",
+      "povHighlight": "조회수",
+      "povSubtext": "Trial Reels가 알아서 뿌려줌",
+      "ctaPill": "댓글 'STUDIO' 남기면 세팅 공유",
+      "mood": "neon",
+      "accent": "#b6ff5c",
+      "avatar": { "hoodie": "#6d5efc", "hair": "#241b3a", "skin": "#ffd9b3", "glasses": true }
+    },
+    {
+      "id": "twist",
+      "kind": "pov",
+      "durationInFrames": 120,
+      "caption": "결국 1년째 나만 아무것도 안 함.",
+      "narration": "결국 일 년째 나만 아무것도 안 함.",
+      "povText": "결국 1년째\n나만 아무것도 안 함",
+      "povHighlight": "아무것도 안 함",
+      "povSubtext": "이장님도 다시 잠",
+      "ctaPill": "댓글 'STUDIO' 남기면 세팅 공유",
+      "mood": "night",
+      "accent": "#ffd447",
+      "avatar": { "hoodie": "#6d5efc", "hair": "#241b3a", "skin": "#ffd9b3", "glasses": true }
+    }
+  ],
+  "cta": {
+    "text": "댓글 'STUDIO'\n남기면 세팅 공유",
+    "subtext": "템플릿 3종 + 실시간 스튜디오 UI",
+    "durationInFrames": 75
+  },
+  "narration": {
+    "text": "POV: AI로 이 마을 이장님 릴스 만들고 아무것도 안 함. 일단 책상에 앉았음. 나머지는 AI가 함. 스크립트는 JSON 한 장이면 끝. 렌더 버튼 누르고 유튜브 보러 감. 다시 보니 조회수만 늘어 있음. 결국 일 년째 나만 아무것도 안 함.",
+    "language": "ko-KR",
+    "cues": [
+      { "sceneId": "desk", "text": "일단 책상에 앉았음. 나머지는 AI가 함." },
+      { "sceneId": "script", "text": "스크립트는 JSON 한 장이면 끝." },
+      { "sceneId": "render", "text": "렌더 버튼 누르고 유튜브 보러 감." },
+      { "sceneId": "upload", "text": "다시 보니 조회수만 늘어 있음." },
+      { "sceneId": "twist", "text": "결국 일 년째 나만 아무것도 안 함." }
+    ]
+  },
+  "audio": {
+    "bgm": {
+      "src": "audio/bgm-lofi-loop.mp3",
+      "volumeDb": -18,
+      "loop": true,
+      "duckUnderNarration": true
+    },
+    "sfx": [
+      { "name": "pop", "atFrame": 0, "volumeDb": -8 },
+      { "name": "click", "atFrame": 75, "volumeDb": -10 }
+    ]
+  },
+  "tts": {
+    "provider": "edge-tts",
+    "voiceId": "ko-KR-SunHiNeural",
+    "speed": 1.08,
+    "pitch": 0
+  },
+  "tags": ["pov-studio", "pov", "ai-automation", "reels-template"]
+}

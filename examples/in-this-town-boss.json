@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "template": "in-this-town",
+  "title": "이 마을 이장님은 우리 팀장님임",
+  "slug": "in-this-town-boss",
+  "aspect": { "width": 1080, "height": 1920, "fps": 30 },
+  "hook": {
+    "text": "이 마을\n이장님은…",
+    "highlight": "이장님",
+    "subtext": "우리 팀장님임",
+    "durationInFrames": 75
+  },
+  "scenes": [
+    {
+      "id": "arrive",
+      "kind": "town",
+      "durationInFrames": 105,
+      "caption": "이 마을에서는 이장님이 우리 팀장님임.",
+      "narration": "이 마을에서는 이장님이 우리 팀장님임.",
+      "location": "햇살 마을",
+      "timeOfDay": "day",
+      "weather": "clear",
+      "focus": "plaza",
+      "props": ["sparkle"],
+      "characters": [
+        { "id": "mayor", "role": "mayor", "x": 7.2, "y": 7.6, "action": "talk", "hat": "crown", "shirt": "#3d7bfd" },
+        { "id": "v1", "role": "villager", "x": 5.4, "y": 7.4, "action": "idle", "shirt": "#ff6b9a" },
+        { "id": "v2", "role": "villager", "x": 8.9, "y": 6.6, "action": "idle", "shirt": "#51cf66", "flip": true },
+        { "id": "kid", "role": "kid", "x": 6.4, "y": 8.4, "action": "wave", "shirt": "#ffd447" }
+      ],
+      "speech": { "speaker": "팀장님", "text": "일단 회의 하나만 하죠." }
+    },
+    {
+      "id": "bell",
+      "kind": "town",
+      "durationInFrames": 105,
+      "caption": "회의가 5분만 넘어도 마을 종이 울림.",
+      "narration": "회의가 오 분만 넘어도, 마을 종이 울림.",
+      "location": "햇살 마을",
+      "timeOfDay": "day",
+      "weather": "clear",
+      "focus": "tower",
+      "props": ["note"],
+      "characters": [
+        { "id": "mayor", "role": "mayor", "x": 8.4, "y": 5.4, "action": "talk", "hat": "crown", "shirt": "#3d7bfd" },
+        { "id": "v1", "role": "villager", "x": 6.9, "y": 5.0, "action": "idle", "shirt": "#ff6b9a" }
+      ],
+      "speech": { "speaker": "주민", "text": "또 5분 넘었다… 종이 울려!" }
+    },
+    {
+      "id": "deaf",
+      "kind": "town",
+      "durationInFrames": 105,
+      "caption": "이장님만 그 종소리를 못 들음.",
+      "narration": "이장님만 그 종소리를 못 들음.",
+      "location": "햇살 마을",
+      "timeOfDay": "sunset",
+      "weather": "clear",
+      "focus": "hall",
+      "props": [],
+      "characters": [
+        { "id": "mayor", "role": "mayor", "x": 5.2, "y": 4.0, "action": "talk", "hat": "crown", "shirt": "#3d7bfd" },
+        { "id": "v1", "role": "villager", "x": 3.7, "y": 4.3, "action": "cheer", "shirt": "#ff6b9a" },
+        { "id": "v2", "role": "villager", "x": 6.7, "y": 3.9, "action": "cheer", "shirt": "#51cf66" },
+        { "id": "kid", "role": "kid", "x": 5.7, "y": 4.7, "action": "idle", "shirt": "#ffd447" }
+      ],
+      "speech": { "speaker": "팀장님", "text": "종? 무슨 종이요? 아직 3분 남았습니다." }
+    },
+    {
+      "id": "report",
+      "kind": "town",
+      "durationInFrames": 105,
+      "caption": "경과 보고는 '거의 다 됐습니다'가 공식 인사.",
+      "narration": "경과 보고는 거의 다 됐습니다가 공식 인사.",
+      "location": "햇살 마을",
+      "timeOfDay": "day",
+      "weather": "clear",
+      "focus": "bakery",
+      "props": ["bread"],
+      "characters": [
+        { "id": "mayor", "role": "mayor", "x": 3.4, "y": 5.9, "action": "talk", "hat": "crown", "shirt": "#3d7bfd" },
+        { "id": "v1", "role": "villager", "x": 4.9, "y": 5.3, "action": "idle", "shirt": "#ff6b9a" }
+      ],
+      "speech": { "speaker": "주민", "text": "거의 다 됐습니다… (3주째)" }
+    },
+    {
+      "id": "twist",
+      "kind": "town",
+      "durationInFrames": 120,
+      "caption": "결국 1년째 이장님만 칼퇴함.",
+      "narration": "결국 일 년째 이장님만 칼퇴함.",
+      "location": "햇살 마을",
+      "timeOfDay": "sunset",
+      "weather": "clear",
+      "focus": "plaza",
+      "props": ["heart", "sparkle"],
+      "characters": [
+        { "id": "mayor", "role": "mayor", "x": 7.2, "y": 7.6, "action": "wave", "hat": "crown", "shirt": "#3d7bfd" },
+        { "id": "v1", "role": "villager", "x": 5.4, "y": 7.4, "action": "idle", "shirt": "#ff6b9a" },
+        { "id": "v2", "role": "villager", "x": 8.9, "y": 6.6, "action": "idle", "shirt": "#51cf66" }
+      ],
+      "speech": { "speaker": "팀장님", "text": "오늘도 수고했습니다. 내일 뵙죠." }
+    }
+  ],
+  "cta": {
+    "text": "팔로우하고\n팀장님 이야기 보기",
+    "subtext": "월요일 아침에 제일 바쁜 마을",
+    "durationInFrames": 90
+  },
+  "narration": {
+    "text": "이 마을 이장님은… 우리 팀장님임. 이 마을에서는 이장님이 우리 팀장님임. 회의가 오 분만 넘어도, 마을 종이 울림. 이장님만 그 종소리를 못 들음. 경과 보고는 거의 다 됐습니다가 공식 인사. 결국 일 년째 이장님만 칼퇴함.",
+    "language": "ko-KR",
+    "cues": [
+      { "sceneId": "arrive", "text": "이 마을에서는 이장님이 우리 팀장님임." },
+      { "sceneId": "bell", "text": "회의가 오 분만 넘어도, 마을 종이 울림." },
+      { "sceneId": "deaf", "text": "이장님만 그 종소리를 못 들음." },
+      { "sceneId": "report", "text": "경과 보고는 거의 다 됐습니다가 공식 인사." },
+      { "sceneId": "twist", "text": "결국 일 년째 이장님만 칼퇴함." }
+    ]
+  },
+  "audio": {
+    "bgm": {
+      "src": "audio/bgm-town-loop.mp3",
+      "volumeDb": -16,
+      "loop": true,
+      "duckUnderNarration": true
+    },
+    "sfx": [
+      { "name": "pop", "atFrame": 0, "volumeDb": -8 },
+      { "name": "sparkle", "atFrame": 75, "volumeDb": -10 },
+      { "name": "boing", "atFrame": 585, "volumeDb": -8 }
+    ]
+  },
+  "tts": {
+    "provider": "edge-tts",
+    "voiceId": "ko-KR-InJoonNeural",
+    "speed": 1.05,
+    "pitch": 0
+  },
+  "tags": ["in-this-town", "boss-mayor", "korean-meme", "reels-template"]
+}

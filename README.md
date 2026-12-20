@@ -4,8 +4,10 @@
 [Remotion](https://www.remotion.dev/) + TypeScript 기반이며, 템플릿을 플러그인처럼 추가할 수 있고
 인스타그램 **Trial Reels**(`trial_params`) 게시 페이로드까지 미리 확인할 수 있습니다.
 
-- 🎬 **Template #1 — `in-this-town`**: 블록 3D 마을 + 이장님 캐릭터 ("이 마을 이장님은~")
+- 🎬 **Template #1 — `in-this-town`**: 블록 3D 마을 + 이장님 캐릭터 ("이 마을 이장님은~") — 고양이 이장님(`"hat": "cat"`) 포함
 - 📰 **Template #2 — `ai-news`**: 뉴스·스펙 분석용 키네틱 카드 (헤드라인 단어 등장, 불릿, 스탯, 진행 바)
+- 🎛️ **Template #3 — `pov-studio`**: 블록 책상룸(아바타·모니터·네온 블록) + 다크 NLE 멀티트랙 에디터 배경 + 중앙 POV 오버레이·댓글 유도 CTA 필
+- 🖥️ **실시간 Studio Web UI (`npm run studio`)**: `@remotion/player` 라이브 미리보기 + 멀티트랙 타임라인 + JSON 라이브 편집기 + 장면 인스펙터
 - 🧩 **공용 코어**: 스키마 + 런타임 검증기, 타임라인, 자막 바, 훅 배너, CTA 배너, 세이프존 가이드
 - 🆓 **기본은 전부 무료**: 기본 렌더는 API 키가 필요 없습니다. 유료 AI 성우(Typecast·ElevenLabs)와
   AI 영상 컷(Kling·Runway·Veo)은 **선택 옵션**으로만 붙습니다 → [옵션 프로바이더](#옵션-프로바이더유료-ai-성우영상-컷)
@@ -17,12 +19,17 @@
 
 | 템플릿 | 설명 | 샘플 스크립트 |
 | --- | --- | --- |
-| `in-this-town` | 아이소메트릭 블록 마을, 블록 캐릭터(시장·주민·아이), 낮/노을/밤, 비/눈, 말풍선, 떠다니는 소품, 카메라 포커스(wide·hall·bakery·plaza·tower) | `examples/in-this-town-mayor.json` |
+| `in-this-town` | 아이소메트릭 블록 마을, 블록 캐릭터(시장·주민·아이), 낮/노을/밤, 비/눈, 말풍선, 떠다니는 소품, 카메라 포커스(wide·hall·bakery·plaza·tower), `"hat": "cat"` 고양이 이장님 | `examples/in-this-town-mayor.json` (고양이 이장님), `examples/in-this-town-boss.json` (팀장님 이장님) |
 | `ai-news` | 다크 그리드 배경, 키네틱 헤드라인(단어별 등장 + 하이라이트 밑줄), 불릿 카드, 스탯, 장면별 진행 바 | `examples/ai-news-sample.json` |
+| `pov-studio` | 블록/isometric 책상룸(후디 아바타·글로우 모니터·창문·스탠드·네온 큐브), 다크 NLE 에디터 크롬 + 5트랙 타임라인·글로우 플레이헤드, 중앙 POV 오버레이, 댓글 유도 CTA 필 | `examples/pov-studio-sample.json` |
 
+> **`in-this-town` 밈 공식**: ① 이장님 임명(우리 집 고양이/팀장님) → ② 사소한 버릇이 마을 규칙이 됨(새벽 5시 강제 기상, 비닐봉지 소리 = 부엌 집합) → ③ 반전(이장님만 다시 잠 / 이장님만 칼퇴). 모든 예시는 100% 오리지널 대본입니다.
+>
 > `in-this-town`은 `three.js`/`@remotion/three` 대신 **순수 SVG 아이소메트릭 렌더러**를 사용합니다.
 > GPU/WebGL 없이 헤드리스 CI에서도 결정적으로 렌더되고, 의존성이 가볍기 때문입니다.
 > 장면 스키마(`TownScene`)는 렌더러와 분리되어 있어 나중에 three.js 렌더러로 교체해도 JSON은 그대로 씁니다.
+>
+> `pov-studio`도 같은 원칙으로, 책상룸과 NLE 타임라인을 전부 SVG·CSS로 그립니다(외부 에셋 없음).
 
 ---
 
@@ -40,9 +47,11 @@ git clone https://github.com/efforthye/reels-studio.git
 cd reels-studio
 npm install
 
-npm run dev            # Remotion Studio에서 두 템플릿 미리보기/편집
+npm run studio         # 실시간 Studio Web UI (Vite + @remotion/player, http://127.0.0.1:5173)
+npm run build:studio   # Studio UI 프로덕션 빌드 → studio-dist/
+npm run dev            # Remotion Studio에서 세 템플릿 미리보기/편집
 npm run validate       # examples/ 스크립트 검증
-npm run type-check     # tsc --noEmit
+npm run type-check     # tsc --noEmit + studio/ 타입 체크
 ```
 
 ### 샘플 렌더 명령
@@ -50,9 +59,11 @@ npm run type-check     # tsc --noEmit
 ```bash
 # MP4 렌더 (스크립트의 template 필드로 컴포지션 자동 선택)
 node scripts/render.mjs examples/in-this-town-mayor.json
+node scripts/render.mjs examples/pov-studio-sample.json
 node scripts/render.mjs examples/ai-news-sample.json
 
 # 정지 프레임 PNG (빠른 미리보기)
+node scripts/render.mjs examples/pov-studio-sample.json --still --frame=120 --out=out/pov.png
 node scripts/render.mjs examples/ai-news-sample.json --still --frame=200 --out=out/ai-news.png
 
 # 세이프존 가이드 오버레이 포함
@@ -60,7 +71,7 @@ node scripts/render.mjs examples/in-this-town-mayor.json --still --safe-zones
 
 # Remotion CLI 직접 사용도 가능
 npx remotion studio src/index.ts
-npx remotion render src/index.ts ReelsInThisTown out/movie.mp4
+npx remotion render src/index.ts ReelsPovStudio out/movie.mp4
 npx remotion compositions src/index.ts
 ```
 
@@ -77,8 +88,18 @@ reels-studio/
 ├─ .env.example                  선택 환경변수 목록 (실제 키 없음)
 ├─ .github/workflows/ci.yml      type-check + 스크립트 검증 + dry-run
 ├─ examples/
-│  ├─ in-this-town-mayor.json    Template #1 샘플 ("이 마을 이장님은~")
-│  └─ ai-news-sample.json        Template #2 샘플 (데모 AI 뉴스)
+│  ├─ in-this-town-mayor.json    Template #1 샘플 — 고양이 이장님 ("이 마을 이장님은 우리 집 고양이임")
+│  ├─ in-this-town-boss.json     Template #1 샘플 — 팀장님 이장님 ("회의 5분 넘으면 마을 종이 울림")
+│  ├─ ai-news-sample.json        Template #2 샘플 (데모 AI 뉴스)
+│  └─ pov-studio-sample.json     Template #3 샘플 ("POV: AI로 '이 마을 이장님' 릴스 만들고 아무것도 안 함")
+├─ studio/                       실시간 Studio Web UI (Vite + React + @remotion/player)
+│  ├─ index.html                 Vite 엔트리
+│  ├─ vite.config.ts             dev 5173 / preview 4173 / build → studio-dist/
+│  ├─ tsconfig.json              studio 타입 체크 설정
+│  ├─ StudioApp.tsx              좌(템플릿·JSON) / 중앙(Player·타임라인) / 우(인스펙터·명령어)
+│  ├─ StudioTimeline.tsx         5트랙 타임라인 + 글로우 플레이헤드 + 클릭/드래그 시킹
+│  ├─ examples.ts                예시 JSON 목록 + 템플릿 연결
+│  └─ styles.css                 다크 NLE 에디터 테마 (#0b0d12 · #1c2030)
 ├─ scripts/
 │  ├─ lib/script-io.mjs          공용 로더/인자 파서
 │  ├─ validate-script.mjs        JSON 스키마 검증 CLI
@@ -90,7 +111,7 @@ reels-studio/
    ├─ index.ts                   registerRoot
    ├─ Root.tsx                   레지스트리 → <Composition> 등록
    ├─ core/
-   │  ├─ schema.ts               ReelScript 타입 + 경량 런타임 검증기
+   │  ├─ schema.ts               ReelScript 타입 + 경량 런타임 검증기 (town·news·pov)
    │  ├─ timeline.ts             훅/장면/CTA 프레임 구간 계산
    │  ├─ captions.ts             단어 단위 자막 분할·활성 자막 헬퍼
    │  ├─ theme.ts                색상·폰트 스택·세이프존 상수
@@ -109,17 +130,41 @@ reels-studio/
       │  ├─ index.tsx            InThisTown 컴포지션 + 말풍선/위치 배지
       │  ├─ TownStage.tsx        하늘·날씨·마을·캐릭터·카메라
       │  ├─ townLayout.ts        기본 마을 배치, 포커스 프리셋, 복셀 박스 생성
-      │  ├─ BlockyAvatar.tsx     블록 캐릭터 (걷기·손 흔들기·점프·응원)
+      │  ├─ BlockyAvatar.tsx     블록 캐릭터 (걷기·손 흔들기·점프·응원·고양이 귀)
       │  └─ FloatingProps.tsx    떠다니는 소품 (sparkle·bread·heart·note·coin)
-      └─ ai-news/
-         ├─ index.tsx            AiNews 컴포지션 + 헤더/진행 바
-         ├─ NewsBackdrop.tsx     다크 그리드·글로우·회전 블록 배경
-         └─ NewsSceneView.tsx    키네틱 헤드라인·불릿·스탯
+      ├─ ai-news/
+      │  ├─ index.tsx            AiNews 컴포지션 + 헤더/진행 바
+      │  ├─ NewsBackdrop.tsx     다크 그리드·글로우·회전 블록 배경
+      │  └─ NewsSceneView.tsx    키네틱 헤드라인·불릿·스탯
+      └─ pov-studio/
+         ├─ index.tsx            PovStudio 컴포지션 (NLE 크롬 + POV 오버레이 + CTA 필)
+         ├─ DeskRoomScene.tsx    코지 블록 책상룸 (SVG: 아바타·모니터·창·스탠드·네온 큐브)
+         └─ NleTimeline.tsx      컴포지션 내부 5트랙 타임라인 + 글로우 플레이헤드
 ```
 
 ---
 
-## ReelScript JSON
+## 실시간 Studio Web UI (`npm run studio`)
+
+다크 프로 NLE 스타일의 실시간 멀티트랙 편집 화면입니다. Vite + React + `@remotion/player` 로 빌드됩니다.
+
+```bash
+npm run studio        # 개발 서버 → http://127.0.0.1:5173
+npm run build:studio  # 프로덕션 빌드 → studio-dist/
+npm run preview:studio # 빌드 결과 미리보기 → http://127.0.0.1:4173
+```
+
+- **왼쪽 패널**: 템플릿 3종·예시 4종 스위처 + 라이브 JSON 편집기(스키마 검증 오류/경고 즉시 표시, 포맷·되돌리기).
+- **중앙**: `@remotion/player` 가 선택한 9:16 컴포지션을 실시간 렌더. 재생/일시정지, 프레임 스크러버, FPS, 현재 시간·프레임 표시, 루프 토글.
+- **하단 타임라인**: 플레이어 프레임과 실시간 동기화되는 5트랙
+  `VIDEO / SCENES`(보라·시안) · `AVATAR / FX`(에메랄드) · `CAPTIONS`(앰버) ·
+  `TTS VOICE`(핑크 + 웨이브폼 + `edge-tts 무료` / `Typecast` / `ElevenLabs` 배지) · `BGM`(블루 웨이브폼).
+  글로우 플레이헤드가 프레임과 함께 움직이고, 클립 클릭 또는 타임라인 클릭·드래그로 원하는 프레임으로 바로 이동합니다.
+- **오른쪽 패널**: 현재 장면 인스펙터(훅 텍스트·하이라이트, 장면 캡션·나레이션, 뉴스/POV 하이라이트, `kling`/`runway`/`veo` AI 컷 슬롯, TTS 프로바이더 선택)와
+  원클릭 복사 버튼이 달린 로컬 명령어(`render.mjs`, `generate-tts.mjs --execute`, `publish-trial-reel.mjs --dry-run`).
+- **URL 파라미터**: `?example=pov-studio-sample&frame=120` 처럼 예시 id와 시작 프레임을 지정해 열 수 있습니다(스크린샷/데모용).
+
+---
 
 모든 템플릿이 같은 문서를 읽습니다. 전체 타입은 [`src/core/schema.ts`](src/core/schema.ts).
 
@@ -136,7 +181,7 @@ reels-studio/
     "subtext": "누구게요?",
     "durationInFrames": 75
   },
-  "scenes": [                           // 장면 배열 (kind: "town" | "news")
+  "scenes": [                           // 장면 배열 (kind: "town" | "news" | "pov")
     {
       "id": "arrive",
       "kind": "town",
@@ -175,6 +220,11 @@ reels-studio/
 
 `ai-news` 장면은 `kicker`, `headline`, `highlight`, `body`, `bullets[]`, `stat { value, label }`,
 `accent`, `layout (hero | list | stat | quote)` 를 사용합니다.
+
+`pov-studio` 장면(`kind: "pov"`)은 `povText`(줄바꿈 `\n` 지원), `povHighlight`, `povSubtext`, `ctaPill`(댓글 유도 CTA 필),
+`mood (night | neon | sunset)`, `accent`, `avatar { hoodie, hair, skin, glasses }` 를 사용합니다.
+
+`in-this-town` 캐릭터의 `hat` 은 `none | crown | cap | cat` — `"cat"` 은 고양이 귀·수염·작은 이장님 왕관을 그립니다.
 
 ### 장면에 외부 영상 컷 섞기 (`clip` 슬롯)
 
@@ -383,6 +433,8 @@ IG_USER_ID=... IG_ACCESS_TOKEN=... node scripts/publish-trial-reel.mjs --execute
 
 ## 로드맵
 
+- [x] **실시간 Studio Web UI**: `@remotion/player` + 멀티트랙 타임라인 + 라이브 JSON 편집기 + 장면 인스펙터
+- [x] **Template #3 `pov-studio`**: 블록 책상룸 + NLE 에디터 배경 + POV 오버레이 + 댓글 유도 CTA 필
 - [ ] **오디오 자동 믹싱**: `audio.bgm`/`sfx`를 Remotion `<Audio>`로 연결, 나레이션 구간 더킹
 - [ ] **TTS + 자동 자막 파이프라인**: `generate-tts.mjs` 결과를 `narration`과 길이 맞춰 장면 길이 자동 조정, VTT → `captions` 변환
 - [ ] **AI 뉴스 파이프라인**: RSS/릴리스 노트 → `ai-news` 스크립트 자동 초안
