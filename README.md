@@ -8,10 +8,41 @@
 - 📰 **Template #2 — `ai-news`**: 뉴스·스펙 분석용 키네틱 카드 (헤드라인 단어 등장, 불릿, 스탯, 진행 바)
 - 🎛️ **Template #3 — `pov-studio`**: 블록 책상룸(아바타·모니터·네온 블록) + 다크 NLE 멀티트랙 에디터 배경 + 중앙 POV 오버레이·댓글 유도 CTA 필
 - 🖥️ **실시간 Studio Web UI (`npm run studio`)**: `@remotion/player` 라이브 미리보기 + 멀티트랙 타임라인 + JSON 라이브 편집기 + 장면 인스펙터
+- ✨ **AI 한 줄 생성기 (v3)**: Studio 상단에 한 줄 아이디어(`이 마을 이장님이 헬창임`)만 입력하면 템플릿 공식에 맞는 5장면 `ReelScript` JSON을 생성해 라이브 플레이어·5트랙 타임라인에 바로 로드 (API 키 있으면 실제 LLM, 없으면 0ms 로컬 초안 + Claude Code 프롬프트 복사)
 - 🧩 **공용 코어**: 스키마 + 런타임 검증기, 타임라인, 자막 바, 훅 배너, CTA 배너, 세이프존 가이드
 - 🆓 **기본은 전부 무료**: 기본 렌더는 API 키가 필요 없습니다. 유료 AI 성우(Typecast·ElevenLabs)와
   AI 영상 컷(Kling·Runway·Veo)은 **선택 옵션**으로만 붙습니다 → [옵션 프로바이더](#옵션-프로바이더유료-ai-성우영상-컷)
 - 🌐 **완전한 원본 코드**: MIT 라이선스, 외부 이미지/폰트/영상 에셋 없이 SVG·CSS로만 그립니다.
+
+---
+
+## 30초 빠른 시작 — 한 줄로 릴스 만들기
+
+```bash
+npm install
+npm run studio   # → http://127.0.0.1:5173
+```
+
+1. Studio 왼쪽 맨 위 **`✨ AI로 릴스 생성`** 박스에 아이디어를 한 줄 입력합니다.
+   예: `이 마을 이장님이 헬창임`, `GPT-6.3 Astra 가려진 글씨 맞히기 팩트체크`, `POV: AI로 매일 릴스 공장 돌리기`
+2. 템플릿 필(`이장님 밈` / `AI 뉴스` / `POV 스튜디오`)을 고르고 **`생성해서 미리보기`** 클릭 →
+   검증을 통과한 JSON이 편집기·라이브 `@remotion/player`·5트랙 타임라인에 바로 로드되고 0프레임부터 재생됩니다.
+3. 생성 방식은 자동입니다:
+   - **API 키 있음** (`.env` 또는 환경변수에 `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` 중 하나) → 실제 LLM이 주제에 맞는 대본을 생성 (`OpenAI 연결됨` / `Claude API 연결됨` / `Gemini 연결됨` 배지).
+   - **키 없음** → 0ms **로컬 초안 모드**로 즉시 5장면 초안 생성. 이때 **`클로드 프롬프트 복사`** 를 눌러 Claude Code 구독 터미널에 그대로 붙여넣으면 추가 API 비용 없이 진짜 AI 대본을 받을 수 있습니다.
+4. 마음에 들면 JSON을 저장하고 내보냅니다:
+   ```bash
+   node scripts/generate-script.mjs --template in-this-town --topic "이 마을 이장님이 헬창임" --out out/my-reel.json
+   node scripts/validate-script.mjs out/my-reel.json
+   node scripts/render.mjs out/my-reel.json                 # MP4 렌더
+   node scripts/generate-tts.mjs --execute out/my-reel.json # (선택) 무료 edge-tts 나레이션
+   node scripts/publish-trial-reel.mjs --dry-run out/my-reel.json # (선택) Trial Reels 페이로드 확인
+   ```
+
+API 키 없이 CLI로도 바로 생성할 수 있습니다:
+```bash
+node scripts/generate-script.mjs --topic "이 마을 이장님이 헬창임" --provider local --dry-run
+```
 
 ---
 
@@ -95,14 +126,17 @@ reels-studio/
 ├─ studio/                       실시간 Studio Web UI (Vite + React + @remotion/player)
 │  ├─ index.html                 Vite 엔트리
 │  ├─ vite.config.ts             dev 5173 / preview 4173 / build → studio-dist/
+│  ├─ apiPlugin.ts               Vite 미들웨어 API (GET /api/providers, POST /api/generate-script)
 │  ├─ tsconfig.json              studio 타입 체크 설정
-│  ├─ StudioApp.tsx              좌(템플릿·JSON) / 중앙(Player·타임라인) / 우(인스펙터·명령어)
+│  ├─ StudioApp.tsx              좌(AI 생성·템플릿·JSON) / 중앙(Player·타임라인) / 우(인스펙터·명령어)
+│  ├─ PromptGenerator.tsx        ✨ AI 한 줄 생성 박스 (주제·템플릿 필·생성·클로드 프롬프트 복사)
 │  ├─ StudioTimeline.tsx         5트랙 타임라인 + 글로우 플레이헤드 + 클릭/드래그 시킹
 │  ├─ examples.ts                예시 JSON 목록 + 템플릿 연결
 │  └─ styles.css                 다크 NLE 에디터 테마 (#0b0d12 · #1c2030)
 ├─ scripts/
 │  ├─ lib/script-io.mjs          공용 로더/인자 파서
 │  ├─ validate-script.mjs        JSON 스키마 검증 CLI
+│  ├─ generate-script.mjs        한 줄 주제 → ReelScript JSON CLI (auto/openai/anthropic/gemini/local)
 │  ├─ render.mjs                 스크립트 → Remotion 렌더 래퍼
 │  ├─ publish-trial-reel.mjs     Instagram Trial Reels 페이로드/게시 헬퍼
 │  ├─ generate-tts.mjs           옵션 TTS 러너 (edge-tts 무료 / Typecast·ElevenLabs 유료)
@@ -114,6 +148,8 @@ reels-studio/
    │  ├─ schema.ts               ReelScript 타입 + 경량 런타임 검증기 (town·news·pov)
    │  ├─ timeline.ts             훅/장면/CTA 프레임 구간 계산
    │  ├─ captions.ts             단어 단위 자막 분할·활성 자막 헬퍼
+   │  ├─ promptBuilder.ts        템플릿별 시스템/유저 프롬프트 + 로컬 초안 생성기 + Claude Code 프롬프트 (비밀 없음)
+   │  ├─ scriptGenerator.ts      서버 전용 LLM 호출(OpenAI·Anthropic·Gemini) + 검증/재시도 + .env 로더
    │  ├─ theme.ts                색상·폰트 스택·세이프존 상수
    │  └─ components/
    │     ├─ HookBanner.tsx       오프닝 훅 (하이라이트 + 서브텍스트)
@@ -154,15 +190,41 @@ npm run build:studio  # 프로덕션 빌드 → studio-dist/
 npm run preview:studio # 빌드 결과 미리보기 → http://127.0.0.1:4173
 ```
 
-- **왼쪽 패널**: 템플릿 3종·예시 4종 스위처 + 라이브 JSON 편집기(스키마 검증 오류/경고 즉시 표시, 포맷·되돌리기).
+- **왼쪽 패널**: 맨 위 **`✨ AI로 릴스 생성`** 박스(한 줄 주제 → `생성해서 미리보기`, 템플릿 필, API 연결 상태 배지, `클로드 프롬프트 복사`) + 템플릿 3종·예시 4종 스위처 + 라이브 JSON 편집기(스키마 검증 오류/경고 즉시 표시, 포맷·되돌리기).
+- **AI 생성 API (v3, Vite dev/preview 미들웨어)**:
+  - `GET /api/providers` — 어떤 키가 설정됐는지 **불리언만** 반환 (`OPENAI_API_KEY`/`ANTHROPIC_API_KEY`/`GEMINI_API_KEY` 값은 절대 노출되지 않음)
+  - `POST /api/generate-script` — `{ topic, template }` → `validateReelScript`를 통과한 `ReelScript` JSON (실패 시 자동 1회 복구 재시도, 키가 없으면 `mode: "local-draft"`)
 - **중앙**: `@remotion/player` 가 선택한 9:16 컴포지션을 실시간 렌더. 재생/일시정지, 프레임 스크러버, FPS, 현재 시간·프레임 표시, 루프 토글.
 - **하단 타임라인**: 플레이어 프레임과 실시간 동기화되는 5트랙
   `VIDEO / SCENES`(보라·시안) · `AVATAR / FX`(에메랄드) · `CAPTIONS`(앰버) ·
   `TTS VOICE`(핑크 + 웨이브폼 + `edge-tts 무료` / `Typecast` / `ElevenLabs` 배지) · `BGM`(블루 웨이브폼).
   글로우 플레이헤드가 프레임과 함께 움직이고, 클립 클릭 또는 타임라인 클릭·드래그로 원하는 프레임으로 바로 이동합니다.
 - **오른쪽 패널**: 현재 장면 인스펙터(훅 텍스트·하이라이트, 장면 캡션·나레이션, 뉴스/POV 하이라이트, `kling`/`runway`/`veo` AI 컷 슬롯, TTS 프로바이더 선택)와
-  원클릭 복사 버튼이 달린 로컬 명령어(`render.mjs`, `generate-tts.mjs --execute`, `publish-trial-reel.mjs --dry-run`).
+  현재 스크립트의 slug/topic에 맞춰 동적으로 바뀌는 원클릭 복사 명령어(`render.mjs`, `generate-script.mjs`, `generate-tts.mjs --execute`, `publish-trial-reel.mjs --dry-run`).
 - **URL 파라미터**: `?example=pov-studio-sample&frame=120` 처럼 예시 id와 시작 프레임을 지정해 열 수 있습니다(스크린샷/데모용).
+
+### AI 한 줄 생성 CLI — `scripts/generate-script.mjs`
+
+```bash
+# 로컬 초안 미리보기 (네트워크 호출·파일 쓰기 없음)
+node scripts/generate-script.mjs --template in-this-town --topic "이 마을 이장님이 헬창임" --provider local --dry-run
+
+# 실제 생성 (provider auto: OPENAI → ANTHROPIC → GEMINI 순서로 설정된 키 사용, 없으면 로컬 초안)
+node scripts/generate-script.mjs --topic "이 마을 이장님이 헬창임" --out out/my-reel.json
+
+# 특정 프로바이더 강제 + Claude Code 프롬프트 출력
+node scripts/generate-script.mjs --topic "..." --provider anthropic --out out/my-reel.json --print-prompt
+```
+
+| provider | 필요한 환경변수 | 기본 모델 (`*_MODEL`로 변경) |
+| --- | --- | --- |
+| `openai` | `OPENAI_API_KEY` | `gpt-4.1-mini` |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-sonnet-4-5` |
+| `gemini` | `GEMINI_API_KEY` | `gemini-2.5-flash` |
+| `local` | 없음 (0ms 로컬 초안) | `local-draft-engine` |
+
+모든 결과는 `validateReelScript`로 검증되며, LLM 출력이 스키마를 어기면 오류를 피드백해 1회 자동 재시도합니다.
+키는 서버(`process.env` 또는 저장소 루트 `.env`)에서만 읽고 화면·번들·생성 JSON 어디에도 저장되지 않습니다.
 
 ---
 

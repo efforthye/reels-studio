@@ -13,6 +13,7 @@ import { resolveCaptions } from "../src/core/captions";
 import { buildTimeline, locateFrame } from "../src/core/timeline";
 import { STUDIO_EXAMPLES, getExample, type StudioExample } from "./examples";
 import { StudioTimeline } from "./StudioTimeline";
+import { PromptGenerator, type GeneratedReelMeta } from "./PromptGenerator";
 
 interface ValidationState {
   ok: boolean;
@@ -98,6 +99,8 @@ export const StudioApp: React.FC = () => {
   const [playing, setPlaying] = useState(false);
   const [loop, setLoop] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [generatedMeta, setGeneratedMeta] = useState<GeneratedReelMeta | null>(null);
+  const [autoplayToken, setAutoplayToken] = useState(0);
 
   const templateDef = getTemplate(script.template) ?? TEMPLATES[0];
   const timeline = useMemo(() => buildTimeline(script), [script]);
@@ -151,6 +154,20 @@ export const StudioApp: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [exampleId, seekToken, timeline.totalFrames]);
 
+  /* ---------- autoplay right after an AI / local generation is applied ---------- */
+  useEffect(() => {
+    if (autoplayToken === 0) return;
+    const timer = window.setTimeout(() => {
+      const player = playerRef.current;
+      if (!player) return;
+      player.seekTo(0);
+      setFrame(0);
+      player.play();
+      setPlaying(true);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [autoplayToken, templateDef.compositionId]);
+
   /* ---------- keep frame in range when duration shrinks ---------- */
   useEffect(() => {
     if (frame > timeline.totalFrames - 1 && timeline.totalFrames > 0) {
@@ -186,6 +203,7 @@ export const StudioApp: React.FC = () => {
   const loadExample = useCallback((example: StudioExample) => {
     playerRef.current?.pause();
     setPlaying(false);
+    setGeneratedMeta(null);
     const clone = cloneScript(example.script);
     setExampleId(example.id);
     setScript(clone);
@@ -194,6 +212,21 @@ export const StudioApp: React.FC = () => {
     pendingSeekRef.current = 0;
     setFrame(0);
     setSeekToken((token) => token + 1);
+  }, []);
+
+  const handleGenerated = useCallback((nextScript: ReelScript, meta: GeneratedReelMeta) => {
+    playerRef.current?.pause();
+    setPlaying(false);
+    const clone = cloneScript(nextScript);
+    setExampleId("generated");
+    setGeneratedMeta(meta);
+    setScript(clone);
+    setJsonText(JSON.stringify(clone, null, 2));
+    setValidation({ ok: true, errors: [], warnings: [] });
+    pendingSeekRef.current = 0;
+    setFrame(0);
+    setSeekToken((token) => token + 1);
+    setAutoplayToken((token) => token + 1);
   }, []);
 
   const mutateScript = useCallback(
@@ -258,19 +291,38 @@ export const StudioApp: React.FC = () => {
   };
 
   const activeExample = getExample(exampleId) ?? STUDIO_EXAMPLES[0];
+  const scriptFile = generatedMeta ? `out/${script.slug ?? "generated"}.json` : activeExample.file;
+  const commandTopic = (generatedMeta?.topic ?? script.title).replace(/"/g, '\\"');
   const commands = [
-    { id: "render", label: "MP4 렌더", cmd: `node scripts/render.mjs ${activeExample.file}` },
+    { id: "render", label: "MP4 렌더", cmd: `node scripts/render.mjs ${scriptFile}` },
+    {
+      id: "generate",
+      label: "AI 생성/재생성 CLI",
+      cmd: `node scripts/generate-script.mjs --template ${script.template} --topic "${commandTopic}" --out ${scriptFile}`,
+    },
     {
       id: "tts",
       label: "TTS 생성 (edge-tts 무료)",
-      cmd: `node scripts/generate-tts.mjs --execute ${activeExample.file}`,
+      cmd: `node scripts/generate-tts.mjs --execute ${scriptFile}`,
     },
     {
       id: "trial",
       label: "Trial Reels dry-run",
-      cmd: `node scripts/publish-trial-reel.mjs --dry-run ${activeExample.file}`,
+      cmd: `node scripts/publish-trial-reel.mjs --dry-run ${scriptFile}`,
     },
   ];
+
+  const revertJson = () => {
+    if (generatedMeta) {
+      setJsonText(JSON.stringify(script, null, 2));
+      setValidation({ ok: true, errors: [], warnings: [] });
+    } else {
+      loadExample(activeExample);
+    }
+  };
+  const topbarLabel = generatedMeta
+    ? `✨ ${generatedMeta.modeLabel} — ${script.title}`
+    : activeExample.label;
 
   const clipProvider =
     activeScene?.clip && activeScene.clip.type === "video_clip"
@@ -291,10 +343,10 @@ export const StudioApp: React.FC = () => {
         <div className="brand">
           <span className="brand-mark">▶</span>
           <span className="brand-name">reels-studio</span>
-          <span className="brand-version">v2 · Studio</span>
+          <span className="brand-version">v3 · AI Studio</span>
         </div>
         <div className="topbar-center">
-          <span className="topbar-example">{activeExample.label}</span>
+          <span className="topbar-example">{topbarLabel}</span>
           <span className="topbar-chip">{templateDef.compositionId}</span>
           <span className="topbar-chip">9:16 · {timeline.width}×{timeline.height}@{timeline.fps}</span>
         </div>
@@ -308,6 +360,8 @@ export const StudioApp: React.FC = () => {
 
       {/* ---------------- LEFT PANEL ---------------- */}
       <aside className="side left-panel">
+        <PromptGenerator onGenerated={handleGenerated} />
+
         <section className="panel">
           <div className="panel-head">
             <span>템플릿</span>
@@ -346,7 +400,7 @@ export const StudioApp: React.FC = () => {
           <div className="example-list">
             {STUDIO_EXAMPLES.map((example) => {
               const t = buildTimeline(cloneScript(example.script));
-              const active = example.id === exampleId;
+              const active = example.id === exampleId && !generatedMeta;
               return (
                 <button
                   key={example.id}
@@ -378,7 +432,7 @@ export const StudioApp: React.FC = () => {
               <button
                 type="button"
                 className="mini-btn"
-                onClick={() => loadExample(getExample(exampleId) ?? STUDIO_EXAMPLES[0])}
+                onClick={revertJson}
               >
                 되돌리기
               </button>
@@ -914,7 +968,9 @@ export const StudioApp: React.FC = () => {
             ))}
           </div>
           <span className="hint">
-            인스펙터에서 편집한 내용을 실행하려면 먼저 JSON을 examples/ 파일에 저장하세요. dry-run은 네트워크 호출·과금이 없습니다.
+            {generatedMeta
+              ? `지금 스크립트는 아직 파일로 저장되지 않았어요. \`${scriptFile}\`로 저장하거나 AI CLI 명령을 실행하면 이 slug/topic 기준으로 생성됩니다. dry-run은 네트워크 호출·과금이 없습니다.`
+              : "인스펙터에서 편집한 내용을 실행하려면 먼저 JSON을 examples/ 파일에 저장하세요. dry-run은 네트워크 호출·과금이 없습니다."}
           </span>
         </section>
       </aside>
